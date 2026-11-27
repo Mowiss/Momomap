@@ -207,6 +207,18 @@ input[type=range]{accent-color:var(--acc);width:130px}
 .st-open .st-mini{position:relative}.st-open .st-mini .momo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.62)}
 .st-open .st-t{flex:1;display:flex;flex-direction:column}.st-open .st-t b{font-size:14.5px}.st-open .st-t span{font-size:12.5px;color:var(--mut)}
 .st-open>svg{width:18px;height:18px;color:var(--mut)}
+#mvbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#mvbox.on{display:flex}
+#mvbox .ab-c{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px 14px 14px;width:min(460px,100%);max-height:92vh;overflow:auto}
+#mvbox .ab-h{display:flex;align-items:center;font-weight:600;font-size:16px;font-family:var(--logo)}
+.mv-hint{font-size:12.5px;color:var(--mut);margin:4px 0 8px;line-height:1.4}
+.mv-ic{display:grid!important;place-items:center;color:var(--acc)}.mv-ic svg{width:24px;height:24px}
+.mv-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.mv-row .m{flex:1;min-width:0}.mv-row .m b{display:block;font-size:14px}.mv-row .m span{font-size:12px;color:var(--mut)}
+.mv-row .ib[disabled]{opacity:.25;pointer-events:none}
+.mv-row .dot{width:9px;height:9px;border-radius:50%;background:var(--line2);flex:none}.mv-row.ok .dot{background:#4caf50}
+.mv-row .ib.rec{color:#fff;background:#d32f2f;border-color:#d32f2f;animation:recP 1s ease-in-out infinite}
+@keyframes recP{50%{opacity:.6}}
 #stbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #stbox.on{display:flex}
 #stbox .ab-c{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px 14px 14px;width:min(440px,100%);max-height:92vh;overflow:auto}
@@ -795,9 +807,10 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:20</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:44</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="lbl">Guidage GPS</div>
     <div class="navopt"></div>
     <div class="lbl">Ma position</div>
@@ -922,6 +935,12 @@ setTimeout(done,4700);
   </div>
   <div id="pBody"></div>
 </div>
+<div id="mvbox"><div class="ab-c">
+  <div class="ab-h">Ma voix de guidage<button class="ib" id="mvX" title="Fermer" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mv-hint">Enregistrez-vous pour remplacer la voix de synthèse. Une phrase non enregistrée garde la voix de synthèse. Les annonces « Dans 800 m… » restent en synthèse ; votre voix prend le relais au moment de la manœuvre.</div>
+  <div class="row"><label>Utiliser mes enregistrements</label><button class="tg" id="mvOn"></button></div>
+  <div id="mvList"></div>
+</div></div>
 <div id="stbox"><div class="ab-c">
   <div class="ab-h">Studio MOMO<button class="ib" id="stX" title="Fermer" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="studio"></div>
@@ -2559,7 +2578,43 @@ function radAhead(){ if (S.nav.radFlash === false || !S.radars || !RAD.fc.length
     const id = lon.toFixed(5) + ',' + lat.toFixed(5); if (g3.flashed.has(id)) continue;
     const pr = project({ lat, lng: lon }, g3.along), d = pr.along - g3.along; if (pr.off > 40 || d <= 0 || d > 1000) continue;
     g3.flashed.add(id); const el = $('#radFlash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    say('Radar dans ' + (d > 850 ? 'un kilomètre' : Math.round(d / 100) * 100 + ' mètres') + (f.properties.v ? ', limité à ' + f.properties.v : '')); break; } }
+    sayK('radar', 'Radar dans ' + (d > 850 ? 'un kilomètre' : Math.round(d / 100) * 100 + ' mètres') + (f.properties.v ? ', limité à ' + f.properties.v : '')); break; } }
+/* ---------- Ma voix : 10 phrases enregistrées au micro, gardées sur l'appareil (IndexedDB) ---------- */
+const MV = [['depart', 'Départ', '« C\'est parti ! »'], ['gauche', 'Tourner à gauche', '« Tournez à gauche »'], ['droite', 'Tourner à droite', '« Tournez à droite »'],
+  ['lgauche', 'Légèrement à gauche', '« Serrez à gauche »'], ['ldroite', 'Légèrement à droite', '« Serrez à droite »'], ['rond', 'Rond-point', '« Au rond-point, prenez la sortie »'],
+  ['demitour', 'Demi-tour', '« Faites demi-tour »'], ['recalc', 'Recalcul', '« Recalcul de l\'itinéraire »'], ['radar', 'Radar à 1 km', '« Attention, radar »'], ['arrivee', 'Arrivée', '« Vous êtes arrivé ! »']];
+const MVS = { clips: {}, rec: null, audio: null };
+const mvDB = () => new Promise((ok, ko) => { const r = indexedDB.open('momomap-voix', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+async function mvTx(mode, fn){ const db = await mvDB(); return new Promise((ok, ko) => { const t = db.transaction('clips', mode), st = t.objectStore('clips'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); }
+async function mvLoad(){ try { const db = await mvDB(); await new Promise(ok => { const st = db.transaction('clips').objectStore('clips'), c = st.openCursor(); c.onsuccess = () => { const x = c.result; if (x) { MVS.clips[x.key] = x.value; x.continue(); } else ok(); }; c.onerror = ok; }); } catch(e){} mvCount(); }
+function mvCount(){ const n = MV.filter(m => MVS.clips[m[0]]).length, el = $('#mvCount'); if (el) el.textContent = n ? `${n}/10 phrases enregistrées${S.nav.myVoice === false ? ' · désactivée' : ''}` : 'Enregistrer mes propres annonces'; }
+function mvRender(){ $('#mvOn').classList.toggle('on', S.nav.myVoice !== false);
+  $('#mvList').innerHTML = MV.map(([k, t, ex]) => `<div class="mv-row${MVS.clips[k] ? ' ok' : ''}" data-k="${k}"><span class="dot"></span><div class="m"><b>${esc(t)}</b><span>${esc(ex)}</span></div>
+    <button class="ib${MVS.rec && MVS.rec.k === k ? ' rec' : ''}" data-a="rec" title="${MVS.rec && MVS.rec.k === k ? 'Arrêter' : 'Enregistrer'}">${MVS.rec && MVS.rec.k === k ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}</button>
+    <button class="ib" data-a="play" title="Écouter"${MVS.clips[k] ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="ib" data-a="del" title="Effacer"${MVS.clips[k] ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join(''); mvCount(); }
+function mvPlay(k){ const b = MVS.clips[k]; if (!b) return false; try { if (window.speechSynthesis) speechSynthesis.cancel(); if (MVS.audio) { MVS.audio.pause(); URL.revokeObjectURL(MVS.audio.src); }
+  const a = MVS.audio = new Audio(URL.createObjectURL(b)); a.play().catch(() => {}); return true; } catch(e){ return false; } }
+async function mvRecord(k){ if (MVS.rec) { const r = MVS.rec; MVS.rec = null; r.mr.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Enregistrement audio impossible sur ce navigateur');
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch(e){ return toast('Micro refusé : autorisez-le pour MomoMAP dans les réglages du navigateur'); }
+  const mr = new MediaRecorder(stream), parts = []; mr.ondataavailable = e => e.data.size && parts.push(e.data);
+  mr.onstop = async () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(MVS.tm); if (MVS.rec && MVS.rec.mr === mr) MVS.rec = null;
+    const blob = new Blob(parts, { type: mr.mimeType || 'audio/webm' }); if (blob.size > 800) { MVS.clips[k] = blob; try { await mvTx('readwrite', st => st.put(blob, k)); } catch(e){ toast('Enregistrement non sauvegardé'); } mvPlay(k); } mvRender(); };
+  MVS.rec = { k, mr }; mr.start(); MVS.tm = setTimeout(() => { if (MVS.rec && MVS.rec.mr === mr) { MVS.rec = null; mr.stop(); } }, 6000); mvRender(); toast('Parlez… (6 s max, touchez ■ pour arrêter)'); }
+$('#mvList').onclick = async e => { const b = e.target.closest('[data-a]'), row = e.target.closest('.mv-row'); if (!b || !row || b.disabled) return; const k = row.dataset.k;
+  if (b.dataset.a === 'rec') return mvRecord(k); if (b.dataset.a === 'play') return mvPlay(k);
+  if (b.dataset.a === 'del') { delete MVS.clips[k]; try { await mvTx('readwrite', st => st.delete(k)); } catch(e){} mvRender(); } };
+$('#mvOn').onclick = () => { S.nav.myVoice = S.nav.myVoice === false; saveSettings(); mvRender(); };
+$('#mvOpen').onclick = () => { mvRender(); $('#mvbox').classList.add('on'); };
+$('#mvbox').onclick = e => { if (e.target.id === 'mvbox' || e.target.closest('#mvX')) { if (MVS.rec) mvRecord(); $('#mvbox').classList.remove('on'); } };
+mvLoad();
+// clé de phrase pour une manœuvre (au moment de la manœuvre)
+function mvKey(s){ if (!s) return null; if (s.ty === 'arrive') return 'arrivee'; if (s.ty === 'roundabout' || s.ty === 'rotary') return 'rond';
+  const m = s.mo || ''; if (m === 'uturn') return 'demitour'; if (m === 'slight left') return 'lgauche'; if (m === 'slight right') return 'ldroite';
+  if (/left/.test(m)) return 'gauche'; if (/right/.test(m)) return 'droite'; return null; }
+// ma voix si la phrase est enregistrée, sinon synthèse
+function sayK(k, t){ if (!g3.voice) return; if (k && S.nav.myVoice !== false && mvPlay(k)) return; say(t); }
 function say(t){ if (!g3.voice || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 let momoMk = null;
 /* --- guidage --- */
@@ -2580,7 +2635,7 @@ function startGuide(){ wakeOn();
   if (navigator.geolocation) { if (GEO.id == null) geoStart(); GEO.subs.add(onFix); if (GEO.last && Date.now() - GEO.last.t < 10000) onFix(GEO.last); else if (!GEO.last) $('#gInfo').textContent = 'Recherche du signal GPS…'; }
   else $('#gInfo').textContent = 'GPS indisponible : lancez la simulation';
   cancelAnimationFrame(g3.loop); let last = performance.now(); const loop = now => { if (!g3.on) return; navFrame(now, (now - last) / 1000); last = now; g3.loop = requestAnimationFrame(loop); }; g3.loop = requestAnimationFrame(loop);
-  say('C\'est parti. ' + (rt.data.steps[0] ? rt.data.steps[0].t : ''));
+  sayK('depart', 'C\'est parti. ' + (rt.data.steps[0] ? rt.data.steps[0].t : ''));
 }
 let reT = 0;
 async function onFix(fix){
@@ -2598,7 +2653,7 @@ async function onFix(fix){
   if (pr.off > tol || g3.wrongN >= 3) { g3.offN++;
     // loin du tracé (au départ ou en route) : on recalcule depuis la position actuelle, dans le sens de la marche
     if ((g3.offN >= 2 || !g3.fixT || g3.wrongN >= 3) && Date.now() - reT > 6000 && acc < 150) { reT = Date.now(); g3.busy = true; g3.wrongN = 0;
-      toast('Nouveau calcul depuis votre position…'); if (g3.fixT) say('Recalcul de l\'itinéraire');
+      toast('Nouveau calcul depuis votre position…'); if (g3.fixT) sayK('recalc', 'Recalcul de l\'itinéraire');
       try { rt.a = { lat: pos.lat, lon: pos.lng }; rt.aTxt = $('#rtA').value = 'Ma position'; await rtCompute(true, fast && g3.hdg != null ? { brg: g3.hdg, spd: g3.speed } : null); } finally { g3.busy = false; }
       if (!rt.data || !g3.on) return; prepRoute(); set3DData(); loadRadarsRoute(); g3.along = g3.target = 0; g3.offN = 0; g3.fixT = Date.now(); g3.brg = bearingAt(0); $('#gInfo').textContent = ''; return; }
     $('#gInfo').textContent = acc >= 150 ? `Signal GPS faible (± ${Math.round(acc)} m)` : '';
@@ -2654,8 +2709,8 @@ function updGuideUI(first){
   put('gLeft', fmtL(Math.round(left / 10) * 10)); put('gTime', fmtT(sec)); put('gEta', eta.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
   setSpeed(g3.speed); updLimit(g3.pos, s && s.t);
   const far = rt.profile === 'car' ? [800, 250, 40] : [200, 60, 12];
-  far.forEach((lim, j) => { const key = k + ':' + j; if (dn <= lim && !g3.spoken[key] && dn > (j < 2 ? far[j + 1] : -1)) { g3.spoken[key] = 1; say(j < 2 ? `Dans ${fmtD(dn)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}` : s.t); } });
-  if (left < 12 && !g3.spoken.arr) { g3.spoken.arr = 1; $('#gTxt').textContent = 'Vous êtes arrivé'; $('#gDist').textContent = ''; say('Vous êtes arrivé à destination'); simStop(); }
+  far.forEach((lim, j) => { const key = k + ':' + j; if (dn <= lim && !g3.spoken[key] && dn > (j < 2 ? far[j + 1] : -1)) { g3.spoken[key] = 1; (j < 2 ? say : t => sayK(mvKey(s), t))(j < 2 ? `Dans ${fmtD(dn)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}` : s.t); } });
+  if (left < 12 && !g3.spoken.arr) { g3.spoken.arr = 1; $('#gTxt').textContent = 'Vous êtes arrivé'; $('#gDist').textContent = ''; sayK('arrivee', 'Vous êtes arrivé à destination'); simStop(); }
 }
 function stopGuide(){ const was = g3.on; g3.on = false; $('#overEdge').classList.remove('on'); $('#torchFog').classList.remove('on'); qfog3D(null); wakeOff(); if (was) setTimeout(() => $('#rtClear').click(), 0); setTimeout(() => setSpeed(GEO.spd), 0); cancelAnimationFrame(g3.loop); simStop(); GEO.subs.delete(onFix); if (!S.geoOn) geoStop();
   if (momoMk) momoMk.remove(); if (window.speechSynthesis) speechSynthesis.cancel(); $('#gBar').classList.remove('on'); $('#gTop').classList.remove('on');
@@ -2983,7 +3038,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '27/11/2026 18:20';
+const APP_VER = '27/11/2026 18:44';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
