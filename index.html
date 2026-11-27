@@ -795,7 +795,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:12</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:20</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="lbl">Guidage GPS</div>
@@ -2638,8 +2638,14 @@ function updGuideUI(first){
   const st = rt.data.steps, at = g3.stepsAt; let k = at.findIndex((x, i) => i > 0 && x > g3.along + 3); if (k < 0) k = st.length - 1;
   const s = st[k], dn = Math.max(0, at[k] - g3.along), left = Math.max(0, g3.total - g3.along), nx = st[k + 1];
   const U = g3.ui || (g3.ui = {}), put = (id, v, html) => { if (U[id] === v) return; U[id] = v; const el = document.getElementById(id); if (html) el.innerHTML = v; else el.textContent = v; };
-  if (k !== g3.lastK) { g3.lastK = k; put('gIco', stepIcon(s), 1); put('gTxt', s.t);
-    const nh = nx && at[k + 1] - at[k] < 400 ? `<span class="ni">${stepIcon(nx)}</span>Puis ${esc(nx.t.charAt(0).toLowerCase() + nx.t.slice(1))}` : '';
+  // prochaine manœuvre lointaine : on affiche la route suivie (« Suivre A51 »), la manœuvre passe en « Puis … »
+  const lng = dn > (rt.profile === 'car' ? 3000 : 800), mk = k + (lng ? 'f' : 'n');
+  if (mk !== g3.lastK) { g3.lastK = mk;
+    let road = k > 0 && st[k - 1] ? String(st[k - 1].ref || '').split(';')[0].trim().replace(/^([A-Z]{1,3}) (\d)/, '$1$2') : '';
+    if (lng) { put('gIco', stepIcon({ ty: 'continue', mo: 'straight' }), 1); put('gTxt', road ? 'Suivre ' + road : 'Continuer tout droit'); }
+    else { put('gIco', stepIcon(s), 1); put('gTxt', s.t); }
+    const nh = lng ? `<span class="ni">${stepIcon(s)}</span>Puis ${esc(s.t.charAt(0).toLowerCase() + s.t.slice(1))}`
+      : nx && at[k + 1] - at[k] < 400 ? `<span class="ni">${stepIcon(nx)}</span>Puis ${esc(nx.t.charAt(0).toLowerCase() + nx.t.slice(1))}` : '';
     put('gNext', nh, 1); $('#gNext').style.display = nh ? '' : 'none';
     const m = pointAt(at[k]); v3.getSource('man').setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [m.lng, m.lat] } }); }
   put('gDist', fmtD(dn));
@@ -2977,7 +2983,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '27/11/2026 18:12';
+const APP_VER = '27/11/2026 18:20';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
