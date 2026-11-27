@@ -346,6 +346,10 @@ body.drop #map{outline:3px dashed var(--acc);outline-offset:-8px}
 .rt-sum{display:flex;align-items:baseline;gap:10px;margin-top:4px}
 .rt-sum b{font-size:22px}.rt-sum span{font-size:16px;color:var(--mut)}
 .rt-src{font-size:12px;color:var(--dim);margin-bottom:6px}
+.rt-alts{display:flex;flex-direction:column;gap:5px;margin:4px 0 10px}
+.rt-alt{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:7px 10px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);color:var(--tx);cursor:pointer}
+.rt-alt b{grid-row:1/3;align-self:center;font-size:15px;min-width:58px}.rt-alt span{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rt-alt i{font-style:normal;font-size:11px;color:var(--mut)}
+.rt-alt.on{border-color:#4cc3ff;background:rgba(76,195,255,.1)}
 .rt-steps{max-height:300px;overflow:auto}
 .sr-dot{width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #0f1115}
 #zoomc .ib svg{width:18px;height:18px}
@@ -791,7 +795,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:07</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:12</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="lbl">Guidage GPS</div>
@@ -2258,29 +2262,66 @@ function stepText(type, mod, name, exit){ const m = MOD[mod] || '', on = name ? 
 const fmtT = s => { s = Math.round(s / 60); return s < 60 ? `${s} min` : `${Math.floor(s / 60)} h ${String(s % 60).padStart(2, '0')}`; };
 function rtName(n){ if (!n) return ''; const v = [n.nom_1_droite, n.nom_1_gauche, n.cpx_toponyme_route_nommee, n.cpx_numero, n.nom].find(x => x && String(x).trim()); if (!v) return '';
   const t = String(v).trim(); return t === t.toUpperCase() && /[A-Z]{4}/.test(t) ? t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Du|Des|La|Le|Les|D|L|Et|Sur|Aux|Au)\b/g, w => w.toLowerCase()) : t; }
-const osrmRoute = async (a, b, extra = '', ms) => { const j = await jget(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true${extra}`, ms);
-  const r = j.routes[0]; return { dist: r.distance, dur: r.duration, geom: r.geometry, steps: r.legs[0].steps.map(s => ({ t: stepText(s.maneuver.type, s.maneuver.modifier, s.name, s.maneuver.exit), d: s.distance, ty: s.maneuver.type, mo: s.maneuver.modifier })), src: 'OSRM' }; };
+/* ---------- calcul d'itinéraire multi-sources : IGN (OSRM, Valhalla), OSRM, OSM.de ; on garde le tracé sur lequel les moteurs s'accordent ---------- */
+const osrmParse = (j, src) => j.routes.map(r => ({ dist: r.distance, dur: r.duration, geom: r.geometry, src,
+  steps: r.legs[0].steps.map(s => ({ t: stepText(s.maneuver.type, s.maneuver.modifier, s.name, s.maneuver.exit), d: s.distance, ty: s.maneuver.type, mo: s.maneuver.modifier, ref: s.ref || s.name || '' })) }));
+const osrmUrl = (base, a, b, extra) => `${base}/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true${extra || ''}`;
+const RT_OSRM = car => car ? [['https://router.project-osrm.org/route/v1/driving', 'OSRM'], ['https://routing.openstreetmap.de/routed-car/route/v1/driving', 'OSM.de']] : [['https://routing.openstreetmap.de/routed-foot/route/v1/foot', 'OSM.de']];
+async function ignRoute(a, b, car, res, ms){ const j = await jget(`https://data.geopf.fr/navigation/itineraire?resource=${res}&profile=${car ? 'car' : 'pedestrian'}&optimization=fastest&start=${a.lon},${a.lat}&end=${b.lon},${b.lat}&geometryFormat=geojson&getSteps=true&distanceUnit=meter&timeUnit=second`, ms);
+  if (!j || !j.geometry) throw new Error('vide');
+  const steps = (j.portions || []).flatMap(p => p.steps || []).map(s => { const at = s.attributes && s.attributes.name || {};
+    return { t: stepText(s.instruction && s.instruction.type, s.instruction && s.instruction.modifier, rtName(at), s.instruction && s.instruction.exit), d: s.distance, ty: s.instruction && s.instruction.type, mo: s.instruction && s.instruction.modifier, ref: at.cpx_numero || rtName(at) || '' }; });
+  return [{ dist: +j.distance, dur: +j.duration, geom: j.geometry, steps, src: res === 'bdtopo-valhalla' ? 'IGN Valhalla' : 'IGN' }]; }
+const osrmRoute = async (a, b, extra = '', ms) => osrmParse(await jget(osrmUrl(RT_OSRM(true)[0][0], a, b, extra), ms), 'OSRM')[0];
+const rtCoords = g => g.type === 'LineString' ? g.coordinates : g.coordinates.flat();
+function rtSample(g){ const c = rtCoords(g), out = []; let acc = 0; for (let i = 0; i < c.length; i++) { if (i) acc += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]); if (!i || acc > .0018) { out.push(c[i]); acc = 0; } } return out; }
+function rtHash(g){ const h = new Set(); rtCoords(g).forEach(([x, y]) => h.add(Math.round(x * 700) + ',' + Math.round(y * 1000))); return h; }
+function rtOverlap(A, B){ let n = 0; for (const [x, y] of A.smp) { const cx = Math.round(x * 700), cy = Math.round(y * 1000); let ok = false;
+    for (let dx = -1; dx <= 1 && !ok; dx++) for (let dy = -1; dy <= 1 && !ok; dy++) ok = B.hash.has((cx + dx) + ',' + (cy + dy)); if (ok) n++; } return n / (A.smp.length || 1); }
+function rtVia(r){ const m = {}; r.steps.forEach(s => { const k = (s.ref || '').trim(); if (k && k.length < 40) m[k] = (m[k] || 0) + (s.d || 0); });
+  return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 3).filter(x => x[1] > r.dist * .08).map(x => x[0]); }
+const withT = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), ms))]);
+async function rtGather(a, b, car){ const jobs = [ignRoute(a, b, car, 'bdtopo-osrm', 9000), ignRoute(a, b, car, 'bdtopo-valhalla', 9000)]
+    .concat(RT_OSRM(car).map(([u, n]) => jget(osrmUrl(u, a, b, '&alternatives=2'), 9000).then(j => osrmParse(j, n))));
+  // on attend tous les moteurs, mais au plus 3,5 s après la première réponse
+  const out = []; await new Promise(done => { let left = jobs.length, first = null; const fin = () => { if (--left <= 0) done(); };
+    jobs.forEach(p => p.then(r => { out.push(...r); if (!first) first = setTimeout(done, 3500); }).catch(() => {}).finally(fin)); setTimeout(done, 12000); });
+  return out; }
+function rtChoose(cands){ cands.forEach(c => { c.smp = rtSample(c.geom); c.hash = rtHash(c.geom); });
+  const best = {}; cands.forEach(c => { best[c.src] = Math.min(best[c.src] || 1e12, c.dur); });
+  const groups = []; [...cands].sort((x, y) => x.dur - y.dur).forEach(c => { const g = groups.find(g => rtOverlap(c, g.rep) > .88 && rtOverlap(g.rep, c) > .88);
+    if (g) { g.srcs.add(c.src); g.durs.push(c.dur / best[c.src]); } else groups.push({ rep: c, srcs: new Set([c.src]), durs: [c.dur / best[c.src]] }); });
+  groups.forEach(g => { g.n = g.srcs.size; g.rel = g.durs.reduce((x, y) => x + y, 0) / g.durs.length; g.via = rtVia(g.rep); });
+  // l'accord entre moteurs prime ; à accord égal, le plus rapide (chaque moteur comparé à lui-même), puis le plus court
+  groups.sort((x, y) => (y.n - x.n) || (x.rel - y.rel) || (x.rep.dist - y.rep.dist));
+  return groups.slice(0, 4); }
 async function rtCompute(silent, hd){
-  $('#rtRes').innerHTML = '<span class="ld">Calcul de l\'itinéraire…</span>';
-  let { a, b } = rt, res = null;
-  // recalcul en roulant : on part dans le sens de la marche (pas de demi-tour sur l'autoroute)
-  if (hd && rt.profile === 'car') { try { res = await osrmRoute(a, b, `&bearings=${Math.round((hd.brg + 360) % 360)},45;&continue_straight=true`, 5000); } catch(e){}
-    if (!res) { const k = Math.max(120, Math.min(600, (hd.spd || 10) * 7)) / 111320, r = hd.brg * Math.PI / 180; a = { lat: a.lat + Math.cos(r) * k, lon: a.lon + Math.sin(r) * k / Math.cos(a.lat * Math.PI / 180) }; } }
-  if (!res) try { const j = await jget(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=${rt.profile === 'car' ? 'car' : 'pedestrian'}&optimization=fastest&start=${a.lon},${a.lat}&end=${b.lon},${b.lat}&geometryFormat=geojson&getSteps=true&distanceUnit=meter&timeUnit=second`);
-    const steps = (j.portions || []).flatMap(p => p.steps || []).map(s => ({ t: stepText(s.instruction && s.instruction.type, s.instruction && s.instruction.modifier, rtName(s.attributes && s.attributes.name), s.instruction && s.instruction.exit), d: s.distance, ty: s.instruction && s.instruction.type, mo: s.instruction && s.instruction.modifier }));
-    res = { dist: +j.distance, dur: +j.duration, geom: j.geometry, steps, src: 'IGN Géoplateforme' }; } catch(e){}
-  if (!res && rt.profile === 'car') try { res = await osrmRoute(a, b); } catch(e){}
-  if (!res) { $('#rtRes').innerHTML = '<span class="mu">Aucun itinéraire trouvé (service injoignable ou points inaccessibles).</span>'; return; }
-  rt.data = res; if (rt.line) map.removeLayer(rt.line);
+  $('#rtRes').innerHTML = '<span class="ld">Calcul et comparaison des itinéraires…</span>';
+  let { a, b } = rt, res = null; const car = rt.profile === 'car';
+  // recalcul en roulant : on part dans le sens de la marche (pas de demi-tour sur l'autoroute), au plus vite
+  if (hd && car) { const ex = `&bearings=${Math.round((hd.brg + 360) % 360)},45;&continue_straight=true`;
+    try { res = await Promise.any(RT_OSRM(true).map(([u, n]) => jget(osrmUrl(u, a, b, ex), 5000).then(j => osrmParse(j, n)[0]))); } catch(e){}
+    if (!res) { const k = Math.max(120, Math.min(600, (hd.spd || 10) * 7)) / 111320, r = hd.brg * Math.PI / 180; a = { lat: a.lat + Math.cos(r) * k, lon: a.lon + Math.sin(r) * k / Math.cos(a.lat * Math.PI / 180) };
+      try { res = (await ignRoute(a, b, car, 'bdtopo-osrm', 8000))[0]; } catch(e){} }
+    if (res) { rt.alts = null; return rtShow(res, silent); } }
+  const groups = rtChoose(await rtGather(a, b, car));
+  if (!groups.length) { $('#rtRes').innerHTML = '<span class="mu">Aucun itinéraire trouvé (services injoignables ou points inaccessibles).</span>'; return; }
+  rt.alts = groups; rtShow(groups[0].rep, silent); }
+function rtShow(res, silent){
+  rt.data = res; if (rt.line) map.removeLayer(rt.line); if (rt.altL) { map.removeLayer(rt.altL); rt.altL = null; }
+  const alts = rt.alts || [], cur = alts.findIndex(g => g.rep === res);
+  if (alts.length > 1) rt.altL = L.layerGroup(alts.map((g, i) => i === cur ? null : L.geoJSON(g.rep.geom, { style: { color: '#9aa4b0', weight: 5, opacity: .55, dashArray: '2 8' } }).on('click', () => rtShow(g.rep, true))).filter(Boolean)).addTo(map);
   rt.line = L.geoJSON(res.geom, { style: { color: '#4cc3ff', weight: 6, opacity: .85 } }).addTo(map); if (!silent) map.fitBounds(rt.line.getBounds(), { padding: [60, 60] });
-  $('#rtRes').innerHTML = `<div class="rt-sum"><b>${fmtL(res.dist)}</b><span>${fmtT(res.dur)}</span></div><div class="rt-src">${rt.profile === 'car' ? 'En voiture' : 'À pied'} · ${res.src}</div>
-    <div class="rt-steps">${res.steps.filter(s => s.t).map(s => `<div class="li"><b>${esc(s.t)}</b>${s.d ? `<span>${fmtL(s.d)}</span>` : ''}</div>`).join('')}</div>`;
-}
+  const g0 = alts[cur], nEng = new Set(alts.flatMap(g => [...g.srcs])).size;
+  $('#rtRes').innerHTML = `<div class="rt-sum"><b>${fmtL(res.dist)}</b><span>${fmtT(res.dur)}</span></div><div class="rt-src">${rt.profile === 'car' ? 'En voiture' : 'À pied'} · ${g0 ? [...g0.srcs].join(', ') + (nEng > 1 ? ` (${g0.n}/${nEng} moteurs d'accord)` : '') : res.src}</div>
+    ${alts.length > 1 ? `<div class="rt-alts">${alts.map((g, i) => `<button class="rt-alt${i === cur ? ' on' : ''}" data-alt="${i}"><b>${fmtT(g.rep.dur)}</b><span>${fmtL(g.rep.dist)}${g.via.length ? ' · via ' + esc(g.via.join(', ')) : ''}</span><i>${[...g.srcs].join(', ')}</i></button>`).join('')}</div>` : ''}
+    <div class="rt-steps">${res.steps.filter(s => s.t).map(s => `<div class="li"><b>${esc(s.t)}</b>${s.d ? `<span>${fmtL(s.d)}</span>` : ''}</div>`).join('')}</div>`; }
+document.addEventListener('click', e => { const b = e.target.closest('#rtRes [data-alt]'); if (b && rt.alts) rtShow(rt.alts[+b.dataset.alt].rep, true); });
 $('#rtAdd').onclick = () => { if (!rt.data) return toast('Calculez d\'abord un itinéraire');
   const nm = `Itinéraire ${$('#rtA').value} → ${$('#rtB').value}`.slice(0, 80), nl = layers.filter(x => x.kind === 'layer').length;
   layers.unshift({ id: newId(), kind: 'layer', parent: null, name: nm, crs: '', color: '#4cc3ff', visible: true, geo: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: `${fmtL(rt.data.dist)} · ${fmtT(rt.data.dur)}` }, geometry: rt.data.geom }] } });
   lyChanged(); toast('Itinéraire ajouté aux calques'); };
-$('#rtClear').onclick = () => { ['mA', 'mB', 'line'].forEach(k => { if (rt[k]) { map.removeLayer(rt[k]); rt[k] = null; } }); rt.a = rt.b = rt.data = null; $('#rtA').value = $('#rtB').value = ''; $('#rtRes').innerHTML = ''; };
+$('#rtClear').onclick = () => { rt.alts = null; ['mA', 'mB', 'line', 'altL'].forEach(k => { if (rt[k]) { map.removeLayer(rt[k]); rt[k] = null; } }); rt.a = rt.b = rt.data = null; $('#rtA').value = $('#rtB').value = ''; $('#rtRes').innerHTML = ''; };
 /* ---------- édition de géométrie & calque cible du dessin ---------- */
 let gEdit = null;
 function targetLayer(){ const v = $('#drTarget').value; let l = v && lyById(v); if (!l || l.kind !== 'layer') l = drawingLayer(); if (!l.visible) l.visible = true; return l; }
@@ -2936,7 +2977,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '27/11/2026 18:07';
+const APP_VER = '27/11/2026 18:12';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
