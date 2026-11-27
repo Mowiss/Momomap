@@ -168,11 +168,12 @@ input[type=range]{accent-color:var(--acc);width:130px}
 .xl:hover{text-decoration:underline}
 .leaflet-container.qmode{cursor:help}
 #overEdge,#radFlash{position:fixed;inset:0;pointer-events:none;z-index:2600;display:none}
+#radFlash{z-index:9999}
 #overEdge.on{display:block;animation:overP 1s ease-in-out infinite}
 @keyframes overP{0%,100%{box-shadow:inset 0 0 18px 4px rgba(255,140,0,.35)}50%{box-shadow:inset 0 0 70px 22px rgba(255,140,0,.9)}}
 #radFlash{background:#fff;opacity:0}
-#radFlash.on{display:block;animation:radF .9s ease-out 1}
-@keyframes radF{0%{opacity:0}10%{opacity:.85}30%{opacity:.1}45%{opacity:.75}100%{opacity:0}}
+#radFlash.on{display:block;animation:radF .6s linear 1}
+@keyframes radF{0%,100%{opacity:0}4%,22%{opacity:1}30%,48%{opacity:0}54%,74%{opacity:1}82%{opacity:0}}
 #adrbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
 #adrbox.on{display:flex}
 #adrbox .ab-c{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:14px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
@@ -807,7 +808,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:52</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:59</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3053,7 +3054,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '27/11/2026 18:52';
+const APP_VER = '27/11/2026 18:59';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
