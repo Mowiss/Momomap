@@ -167,6 +167,12 @@ input[type=range]{accent-color:var(--acc);width:130px}
 .xl{display:inline-block;margin-top:8px;color:var(--acc);font-size:12.5px;text-decoration:none}
 .xl:hover{text-decoration:underline}
 .leaflet-container.qmode{cursor:help}
+#overEdge,#radFlash{position:fixed;inset:0;pointer-events:none;z-index:2600;display:none}
+#overEdge.on{display:block;animation:overP 1s ease-in-out infinite}
+@keyframes overP{0%,100%{box-shadow:inset 0 0 18px 4px rgba(255,140,0,.35)}50%{box-shadow:inset 0 0 70px 22px rgba(255,140,0,.9)}}
+#radFlash{background:#fff;opacity:0}
+#radFlash.on{display:block;animation:radF .9s ease-out 1}
+@keyframes radF{0%{opacity:0}10%{opacity:.85}30%{opacity:.1}45%{opacity:.75}100%{opacity:0}}
 #adrbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
 #adrbox.on{display:flex}
 #adrbox .ab-c{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:14px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
@@ -785,7 +791,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 15/11/2026 16:22</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 17:51</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="lbl">Guidage GPS</div>
@@ -923,6 +929,7 @@ setTimeout(done,4700);
   <label>Icône</label><div id="peIc"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px"><button class="btn" id="peX" style="flex:none;padding:0 14px">Annuler</button><button class="btn pri" id="peOk" style="flex:none;padding:0 18px">Enregistrer</button></div>
 </div></div>
+<div id="overEdge"></div><div id="radFlash"></div>
 <div id="adrbox"><div class="ab-c">
   <div class="ab-h">Enregistrer l'adresse</div><div class="ab-l" id="abLbl"></div>
   <div class="ab-k"><button class="btn" data-k="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/><path d="M16 6V4h2v3.6"/></svg>Domicile</button><button class="btn" data-k="work"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V11l5 3v-3l5 3v-3l5 3V4h3v16z"/><path d="M6.5 17h1.5M11 17h1.5M15.5 17h1.5"/></svg>Travail</button></div>
@@ -2363,7 +2370,7 @@ function renderStudio(){ const el = $('#studio'); if (!el) return; const h = hat
     <div class="st-grid">${HATS.map(x => `<button class="${x[0] === h[0] ? 'on' : ''}" data-hat="${x[0]}" title="${esc(x[1])}"><div class="momo">${momoHTML(x[0])}</div></button>`).join('')}</div>`; }
 
 let ML = null, v3 = null;
-const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true };
+const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true };
 S.nav = Object.assign({}, NAVDEF, S.nav || {});
 function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-nav="${k}" data-v="${v}" class="${n[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bases = [['gps', 'Carte GPS (rues, bâtiments)'], ['current', 'Fond choisi dans Calques']].concat(Object.entries(BASES).map(([k, b]) => [k, b.name]));
@@ -2372,7 +2379,9 @@ function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">
     <div class="nrow"><label>Fond de carte</label><select data-nav="base">${bases.map(([k, t]) => `<option value="${k}"${n.base === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="row"><label>Relief (plus lourd)</label><button class="tg${n.relief ? ' on' : ''}" data-nav="relief"></button></div>
     <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>
-    <div class="row"><label>Annonces vocales</label><button class="tg${n.voice ? ' on' : ''}" data-nav="voice"></button></div>`; }
+    <div class="row"><label>Annonces vocales</label><button class="tg${n.voice ? ' on' : ''}" data-nav="voice"></button></div>
+    <div class="row"><label>Bord orange si je dépasse la limite</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
+    <div class="row"><label>Flash blanc 1 km avant un radar</label><button class="tg${n.radFlash ? ' on' : ''}" data-nav="radFlash"></button></div>`; }
 function renderNavOpt(){ document.querySelectorAll('.navopt').forEach(el => el.innerHTML = navOptHTML()); }
 document.addEventListener('click', e => { const b = e.target.closest('.navopt [data-nav]'); if (!b || b.tagName === 'SELECT') return; const k = b.dataset.nav;
   S.nav[k] = b.classList.contains('tg') ? !S.nav[k] : b.dataset.v; saveSettings(); renderNavOpt(); applyNav(k); });
@@ -2380,6 +2389,7 @@ document.addEventListener('change', e => { const b = e.target.closest('.navopt s
 const navPitch = () => S.nav.view === '2d' ? 0 : 62;
 function navStyleKey(){ return S.nav.base === 'current' ? S.base : S.nav.base; }
 async function applyNav(k){
+  if (k === 'overPulse' && !S.nav.overPulse) $('#overEdge').classList.remove('on');
   if (k === 'voice') { g3.voice = S.nav.voice; $('#gVoice').classList.toggle('off', !g3.voice); if (!g3.voice && window.speechSynthesis) speechSynthesis.cancel(); }
   if (!v3 || !$('#v3d').classList.contains('on')) return;
   if (k === 'base' || k === undefined) { const key = navStyleKey(); if (key !== g3.curStyle) await setStyleKey(key); }
@@ -2497,6 +2507,14 @@ const ARROW = { left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', 'slight left': 'M
 function stepIcon(s){ const p = s.ty === 'arrive' ? 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z M12 7.5v4' : s.ty === 'roundabout' || s.ty === 'rotary' ? 'M12 21v-5M12 16a4 4 0 1 1 3-1.3M15 14.7l3.5 3' : ARROW[s.mo] || ARROW.straight;
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`; }
 const fmtD = m => m >= 1000 ? fmtL(Math.round(m / 100) * 100) : m >= 100 ? `${Math.round(m / 10) * 10} m` : `${Math.max(0, Math.round(m / 5) * 5)} m`;
+/* radar à 1 km devant sur l'itinéraire : flash blanc (une seule fois par radar) pour apprendre à surveiller sa vitesse */
+function radAhead(){ if (S.nav.radFlash === false || !S.radars || !RAD.fc.length || !g3.pos || !g3.coords) return;
+  const me = g3.pos, k = Math.cos(me.lat * Math.PI / 180);
+  for (const f of RAD.fc) { const [lon, lat] = f.geometry.coordinates; if (Math.abs(lat - me.lat) > .013 || Math.abs(lon - me.lng) > .013 / k) continue;
+    const id = lon.toFixed(5) + ',' + lat.toFixed(5); if (g3.flashed.has(id)) continue;
+    const pr = project({ lat, lng: lon }, g3.along), d = pr.along - g3.along; if (pr.off > 40 || d <= 0 || d > 1000) continue;
+    g3.flashed.add(id); const el = $('#radFlash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    say('Radar dans ' + (d > 850 ? 'un kilomètre' : Math.round(d / 100) * 100 + ' mètres') + (f.properties.v ? ', limité à ' + f.properties.v : '')); break; } }
 function say(t){ if (!g3.voice || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 let momoMk = null;
 /* --- guidage --- */
@@ -2506,7 +2524,7 @@ function wakeOff(){ try { WL.l && WL.l.release(); } catch(e){} WL.l = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && g3.on) wakeOn(); });
 function startGuide(){ wakeOn();
   if (!rt.data) return toast('Calculez d\'abord un itinéraire');
-  LIM.v = null; LIM.at = null; renderLimit(); prepRoute(); set3DData(); loadRadarsRoute(); g3.on = true; g3.onRoute = false; g3.follow = true; g3.along = g3.target = 0; g3.brg = bearingAt(0);
+  LIM.v = null; LIM.at = null; renderLimit(); prepRoute(); set3DData(); loadRadarsRoute(); g3.flashed = new Set(); g3.radT = 0; g3.on = true; g3.onRoute = false; g3.follow = true; g3.along = g3.target = 0; g3.brg = bearingAt(0);
   const a = pointAt(0); g3.pos = { ...a }; g3.tpos = null;
   $('#gBar').classList.add('on'); $('#gTop').classList.add('on'); gCenterUI(false); $('#gInfo').textContent = '';
   if (!momoMk) { const el = document.createElement('div'); el.className = 'momo'; el.innerHTML = momoHTML(null, !!S.ov.quest); momoMk = new maplibregl.Marker({ element: el, opacity: '1', opacityWhenCovered: '1', anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }); }
@@ -2559,6 +2577,7 @@ function navFrame(now, dt){
   const p = pointAt(g3.along), moving = Math.abs(g3.along - prev) > .02; g3.pos = p;
   momoMk.setLngLat([p.lng, p.lat]); momoMk.getElement().classList.toggle('walk', moving);
   if (S.ov.quest) torchLight(now);
+  if (now - (g3.radT || 0) > 500) { g3.radT = now; radAhead(); }
   if (moving) momoMk.getElement().style.setProperty('--sp', Math.max(.25, Math.min(.6, 1.2 / Math.max(1, g3.speed))) + 's');
   g3.brg = angLerp(g3.brg, bearingAt(g3.along), Math.min(1, dt * 2.5));
   if (g3.follow && !g3.hold && now - (g3.camT || 0) > 30) { g3.camT = now; if (v3._elevationFreeze && !v3.isEasing()) v3._elevationFreeze = false; // sinon l'altitude du centre reste figée et Momo dérive en montagne
@@ -2582,7 +2601,7 @@ function updGuideUI(first){
   far.forEach((lim, j) => { const key = k + ':' + j; if (dn <= lim && !g3.spoken[key] && dn > (j < 2 ? far[j + 1] : -1)) { g3.spoken[key] = 1; say(j < 2 ? `Dans ${fmtD(dn)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}` : s.t); } });
   if (left < 12 && !g3.spoken.arr) { g3.spoken.arr = 1; $('#gTxt').textContent = 'Vous êtes arrivé'; $('#gDist').textContent = ''; say('Vous êtes arrivé à destination'); simStop(); }
 }
-function stopGuide(){ const was = g3.on; g3.on = false; $('#torchFog').classList.remove('on'); qfog3D(null); wakeOff(); if (was) setTimeout(() => $('#rtClear').click(), 0); setTimeout(() => setSpeed(GEO.spd), 0); cancelAnimationFrame(g3.loop); simStop(); GEO.subs.delete(onFix); if (!S.geoOn) geoStop();
+function stopGuide(){ const was = g3.on; g3.on = false; $('#overEdge').classList.remove('on'); $('#torchFog').classList.remove('on'); qfog3D(null); wakeOff(); if (was) setTimeout(() => $('#rtClear').click(), 0); setTimeout(() => setSpeed(GEO.spd), 0); cancelAnimationFrame(g3.loop); simStop(); GEO.subs.delete(onFix); if (!S.geoOn) geoStop();
   if (momoMk) momoMk.remove(); if (window.speechSynthesis) speechSynthesis.cancel(); $('#gBar').classList.remove('on'); $('#gTop').classList.remove('on');
   if (v3 && v3.getSource('man')) { v3.getSource('man').setData({ type: 'FeatureCollection', features: [] }); v3.getSource('done').setData({ type: 'FeatureCollection', features: [] }); v3.easeTo({ freezeElevation: true, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); } }
 function simStop(){ g3.sim = false; $('#gBar').classList.remove('sim'); $('#gSim').classList.remove('on'); $('#gSim').title = 'Simulation'; const p = $('#gSim svg path'); if (p) p.setAttribute('d', 'M7 5l12 7-12 7z'); }
@@ -2657,7 +2676,9 @@ function geoFix(p){
   if (!$('#rtA').value && $('#dRoute').classList.contains('on')) rtUseMe(true);
 }
 function setSpeed(ms){ const kmh = ms == null ? null : Math.max(0, ms) * 3.6 < 2 ? 0 : Math.round(ms * 3.6), txt = kmh == null ? '–' : kmh;
-  if (g3.on) { const el = $('#gCur'); if (el.textContent != txt) el.textContent = txt; el.parentNode.classList.toggle('over', kmh != null && LIM.v && kmh > LIM.v + 2); $('#spd').classList.remove('on'); return; }
+  if (g3.on) { const el = $('#gCur'), over = !!(kmh != null && LIM.v && kmh > LIM.v + 2); if (el.textContent != txt) el.textContent = txt; el.parentNode.classList.toggle('over', over);
+    $('#overEdge').classList.toggle('on', over && S.nav.overPulse !== false); $('#spd').classList.remove('on'); return; }
+  $('#overEdge').classList.remove('on');
   const on = S.spdOn !== false && GEO.id != null; $('#spd').classList.toggle('on', on); if (!on) return; $('#spd b').textContent = txt; }
 setInterval(() => { if (GEO.spdT && Date.now() - GEO.spdT > 8000 && !(g3.on && g3.sim)) { GEO.spd = null; setSpeed(null); } }, 3000);
 function updLocBtn(){ setSpeed(GEO.spd); const b = $('#zLoc'); b.classList.toggle('on', GEO.id != null); b.classList.toggle('follow', GEO.follow);
@@ -2906,7 +2927,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '15/11/2026 16:22';
+const APP_VER = '27/11/2026 17:51';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
