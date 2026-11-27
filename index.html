@@ -807,7 +807,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:44</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:52</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2283,13 +2283,13 @@ function rtName(n){ if (!n) return ''; const v = [n.nom_1_droite, n.nom_1_gauche
   const t = String(v).trim(); return t === t.toUpperCase() && /[A-Z]{4}/.test(t) ? t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Du|Des|La|Le|Les|D|L|Et|Sur|Aux|Au)\b/g, w => w.toLowerCase()) : t; }
 /* ---------- calcul d'itinéraire multi-sources : IGN (OSRM, Valhalla), OSRM, OSM.de ; on garde le tracé sur lequel les moteurs s'accordent ---------- */
 const osrmParse = (j, src) => j.routes.map(r => ({ dist: r.distance, dur: r.duration, geom: r.geometry, src,
-  steps: r.legs[0].steps.map(s => ({ t: stepText(s.maneuver.type, s.maneuver.modifier, s.name, s.maneuver.exit), d: s.distance, ty: s.maneuver.type, mo: s.maneuver.modifier, ref: s.ref || s.name || '' })) }));
+  steps: r.legs[0].steps.map(s => ({ t: stepText(s.maneuver.type, s.maneuver.modifier, s.name, s.maneuver.exit), d: s.distance, ty: s.maneuver.type, mo: s.maneuver.modifier, ex: s.maneuver.exit, ref: s.ref || s.name || '' })) }));
 const osrmUrl = (base, a, b, extra) => `${base}/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true${extra || ''}`;
 const RT_OSRM = car => car ? [['https://router.project-osrm.org/route/v1/driving', 'OSRM'], ['https://routing.openstreetmap.de/routed-car/route/v1/driving', 'OSM.de']] : [['https://routing.openstreetmap.de/routed-foot/route/v1/foot', 'OSM.de']];
 async function ignRoute(a, b, car, res, ms){ const j = await jget(`https://data.geopf.fr/navigation/itineraire?resource=${res}&profile=${car ? 'car' : 'pedestrian'}&optimization=fastest&start=${a.lon},${a.lat}&end=${b.lon},${b.lat}&geometryFormat=geojson&getSteps=true&distanceUnit=meter&timeUnit=second`, ms);
   if (!j || !j.geometry) throw new Error('vide');
   const steps = (j.portions || []).flatMap(p => p.steps || []).map(s => { const at = s.attributes && s.attributes.name || {};
-    return { t: stepText(s.instruction && s.instruction.type, s.instruction && s.instruction.modifier, rtName(at), s.instruction && s.instruction.exit), d: s.distance, ty: s.instruction && s.instruction.type, mo: s.instruction && s.instruction.modifier, ref: at.cpx_numero || rtName(at) || '' }; });
+    return { t: stepText(s.instruction && s.instruction.type, s.instruction && s.instruction.modifier, rtName(at), s.instruction && s.instruction.exit), d: s.distance, ty: s.instruction && s.instruction.type, mo: s.instruction && s.instruction.modifier, ex: s.instruction && s.instruction.exit, ref: at.cpx_numero || rtName(at) || '' }; });
   return [{ dist: +j.distance, dur: +j.duration, geom: j.geometry, steps, src: res === 'bdtopo-valhalla' ? 'IGN Valhalla' : 'IGN' }]; }
 const osrmRoute = async (a, b, extra = '', ms) => osrmParse(await jget(osrmUrl(RT_OSRM(true)[0][0], a, b, extra), ms), 'OSRM')[0];
 const rtCoords = g => g.type === 'LineString' ? g.coordinates : g.coordinates.flat();
@@ -2578,23 +2578,34 @@ function radAhead(){ if (S.nav.radFlash === false || !S.radars || !RAD.fc.length
     const id = lon.toFixed(5) + ',' + lat.toFixed(5); if (g3.flashed.has(id)) continue;
     const pr = project({ lat, lng: lon }, g3.along), d = pr.along - g3.along; if (pr.off > 40 || d <= 0 || d > 1000) continue;
     g3.flashed.add(id); const el = $('#radFlash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    sayK('radar', 'Radar dans ' + (d > 850 ? 'un kilomètre' : Math.round(d / 100) * 100 + ' mètres') + (f.properties.v ? ', limité à ' + f.properties.v : '')); break; } }
+    sayK(['radar', f.properties.v && ['30', '50', '70', '80', '90', '110', '130'].includes(String(f.properties.v)) ? 'l' + f.properties.v : null], 'Radar dans ' + (d > 850 ? 'un kilomètre' : Math.round(d / 100) * 100 + ' mètres') + (f.properties.v ? ', limité à ' + f.properties.v : '')); break; } }
 /* ---------- Ma voix : 10 phrases enregistrées au micro, gardées sur l'appareil (IndexedDB) ---------- */
 const MV = [['depart', 'Départ', '« C\'est parti ! »'], ['gauche', 'Tourner à gauche', '« Tournez à gauche »'], ['droite', 'Tourner à droite', '« Tournez à droite »'],
-  ['lgauche', 'Légèrement à gauche', '« Serrez à gauche »'], ['ldroite', 'Légèrement à droite', '« Serrez à droite »'], ['rond', 'Rond-point', '« Au rond-point, prenez la sortie »'],
-  ['demitour', 'Demi-tour', '« Faites demi-tour »'], ['recalc', 'Recalcul', '« Recalcul de l\'itinéraire »'], ['radar', 'Radar à 1 km', '« Attention, radar »'], ['arrivee', 'Arrivée', '« Vous êtes arrivé ! »']];
+  ['lgauche', 'Légèrement à gauche', '« Serrez à gauche »'], ['ldroite', 'Légèrement à droite', '« Serrez à droite »'], ['rond', 'Rond-point', '« Au rond-point, prenez la… »'],
+  ['demitour', 'Demi-tour', '« Faites demi-tour »'], ['recalc', 'Recalcul', '« Recalcul de l\'itinéraire »'], ['radar', 'Radar à 1 km', '« Attention, radar »'], ['arrivee', 'Arrivée', '« Vous êtes arrivé ! »'],
+  ['#', 'Chiffres', 'Enchaînés avec les phrases ci-dessus : « Dans 500 mètres » + « tournez à gauche », « Au rond-point, prenez la… » + « deuxième sortie », « Attention, radar » + « 80 ».'],
+  ['d1000', 'Dans 1 km', '« Dans 1 kilomètre »'], ['d500', 'Dans 500 m', '« Dans 500 mètres »'], ['d200', 'Dans 200 m', '« Dans 200 mètres »'],
+  ['s1', '1re sortie', '« première sortie »'], ['s2', '2e sortie', '« deuxième sortie »'], ['s3', '3e sortie', '« troisième sortie »'], ['s4', '4e sortie', '« quatrième sortie »'], ['s5', '5e sortie', '« cinquième sortie »'],
+  ['l30', 'Limite 30', '« 30 »'], ['l50', 'Limite 50', '« 50 »'], ['l70', 'Limite 70', '« 70 »'], ['l80', 'Limite 80', '« 80 »'], ['l90', 'Limite 90', '« 90 »'], ['l110', 'Limite 110', '« 110 »'], ['l130', 'Limite 130', '« 130 »']];
+const MVN = MV.filter(m => m[0] !== '#');
 const MVS = { clips: {}, rec: null, audio: null };
 const mvDB = () => new Promise((ok, ko) => { const r = indexedDB.open('momomap-voix', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 async function mvTx(mode, fn){ const db = await mvDB(); return new Promise((ok, ko) => { const t = db.transaction('clips', mode), st = t.objectStore('clips'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); }
 async function mvLoad(){ try { const db = await mvDB(); await new Promise(ok => { const st = db.transaction('clips').objectStore('clips'), c = st.openCursor(); c.onsuccess = () => { const x = c.result; if (x) { MVS.clips[x.key] = x.value; x.continue(); } else ok(); }; c.onerror = ok; }); } catch(e){} mvCount(); }
-function mvCount(){ const n = MV.filter(m => MVS.clips[m[0]]).length, el = $('#mvCount'); if (el) el.textContent = n ? `${n}/10 phrases enregistrées${S.nav.myVoice === false ? ' · désactivée' : ''}` : 'Enregistrer mes propres annonces'; }
+function mvCount(){ const n = MVN.filter(m => MVS.clips[m[0]]).length, el = $('#mvCount'); if (el) el.textContent = n ? `${n}/${MVN.length} phrases enregistrées${S.nav.myVoice === false ? ' · désactivée' : ''}` : 'Enregistrer mes propres annonces'; }
 function mvRender(){ $('#mvOn').classList.toggle('on', S.nav.myVoice !== false);
-  $('#mvList').innerHTML = MV.map(([k, t, ex]) => `<div class="mv-row${MVS.clips[k] ? ' ok' : ''}" data-k="${k}"><span class="dot"></span><div class="m"><b>${esc(t)}</b><span>${esc(ex)}</span></div>
+  $('#mvList').innerHTML = MV.map(([k, t, ex]) => k === '#' ? `<div class="lbl" style="margin-top:14px">${esc(t)}</div><div class="mv-hint">${esc(ex)}</div>` : `<div class="mv-row${MVS.clips[k] ? ' ok' : ''}" data-k="${k}"><span class="dot"></span><div class="m"><b>${esc(t)}</b><span>${esc(ex)}</span></div>
     <button class="ib${MVS.rec && MVS.rec.k === k ? ' rec' : ''}" data-a="rec" title="${MVS.rec && MVS.rec.k === k ? 'Arrêter' : 'Enregistrer'}">${MVS.rec && MVS.rec.k === k ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}</button>
     <button class="ib" data-a="play" title="Écouter"${MVS.clips[k] ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
     <button class="ib" data-a="del" title="Effacer"${MVS.clips[k] ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join(''); mvCount(); }
-function mvPlay(k){ const b = MVS.clips[k]; if (!b) return false; try { if (window.speechSynthesis) speechSynthesis.cancel(); if (MVS.audio) { MVS.audio.pause(); URL.revokeObjectURL(MVS.audio.src); }
-  const a = MVS.audio = new Audio(URL.createObjectURL(b)); a.play().catch(() => {}); return true; } catch(e){ return false; } }
+function mvPlay(k){ return mvSeq([k]); }
+// enchaîne plusieurs clips ; refuse (false) s'il en manque un, pour laisser la synthèse dire la phrase entière
+function mvSeq(keys){ keys = keys.filter(Boolean); if (!keys.length || keys.some(k => !MVS.clips[k])) return false;
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); const id = MVS.seq = (MVS.seq || 0) + 1;
+    if (MVS.audio) { MVS.audio.onended = null; MVS.audio.pause(); URL.revokeObjectURL(MVS.audio.src); }
+    const next = i => { if (i >= keys.length || MVS.seq !== id) return; const a = MVS.audio = new Audio(URL.createObjectURL(MVS.clips[keys[i]]));
+      a.onended = () => { URL.revokeObjectURL(a.src); next(i + 1); }; a.play().catch(() => next(i + 1)); };
+    next(0); return true; } catch(e){ return false; } }
 async function mvRecord(k){ if (MVS.rec) { const r = MVS.rec; MVS.rec = null; r.mr.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Enregistrement audio impossible sur ce navigateur');
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch(e){ return toast('Micro refusé : autorisez-le pour MomoMAP dans les réglages du navigateur'); }
@@ -2614,7 +2625,9 @@ function mvKey(s){ if (!s) return null; if (s.ty === 'arrive') return 'arrivee';
   const m = s.mo || ''; if (m === 'uturn') return 'demitour'; if (m === 'slight left') return 'lgauche'; if (m === 'slight right') return 'ldroite';
   if (/left/.test(m)) return 'gauche'; if (/right/.test(m)) return 'droite'; return null; }
 // ma voix si la phrase est enregistrée, sinon synthèse
-function sayK(k, t){ if (!g3.voice) return; if (k && S.nav.myVoice !== false && mvPlay(k)) return; say(t); }
+function sayK(k, t){ if (!g3.voice) return; if (k && S.nav.myVoice !== false && mvSeq(Array.isArray(k) ? k : [k])) return; say(t); }
+// phrase complète d'une manœuvre en clips : [distance], manœuvre, [sortie du rond-point]
+function mvMan(s, dk){ const k = mvKey(s); if (!k) return null; const out = [dk, k]; if (k === 'rond' && s.ex >= 1 && s.ex <= 5) out.push('s' + s.ex); return out; }
 function say(t){ if (!g3.voice || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 let momoMk = null;
 /* --- guidage --- */
@@ -2694,12 +2707,13 @@ function updGuideUI(first){
   const s = st[k], dn = Math.max(0, at[k] - g3.along), left = Math.max(0, g3.total - g3.along), nx = st[k + 1];
   const U = g3.ui || (g3.ui = {}), put = (id, v, html) => { if (U[id] === v) return; U[id] = v; const el = document.getElementById(id); if (html) el.innerHTML = v; else el.textContent = v; };
   // prochaine manœuvre lointaine : on affiche la route suivie (« Suivre A51 »), la manœuvre passe en « Puis … »
-  const lng = dn > (rt.profile === 'car' ? 3000 : 800), mk = k + (lng ? 'f' : 'n');
+  const soft = (s.ty === 'new name' || s.ty === 'continue') && (!s.mo || s.mo === 'straight'), // simple changement de nom : pas une vraie manœuvre
+    lng = dn > (soft ? 300 : rt.profile === 'car' ? 3000 : 800), mk = k + (lng ? (dn > 15000 ? 'F' : 'f') : 'n');
   if (mk !== g3.lastK) { g3.lastK = mk;
     let road = k > 0 && st[k - 1] ? String(st[k - 1].ref || '').split(';')[0].trim().replace(/^([A-Z]{1,3}) (\d)/, '$1$2') : '';
     if (lng) { put('gIco', stepIcon({ ty: 'continue', mo: 'straight' }), 1); put('gTxt', road ? 'Suivre ' + road : 'Continuer tout droit'); }
     else { put('gIco', stepIcon(s), 1); put('gTxt', s.t); }
-    const nh = lng ? `<span class="ni">${stepIcon(s)}</span>Puis ${esc(s.t.charAt(0).toLowerCase() + s.t.slice(1))}`
+    const nh = lng ? (dn > 15000 ? '' : `<span class="ni">${stepIcon(s)}</span>Puis ${esc(s.t.charAt(0).toLowerCase() + s.t.slice(1))}`)
       : nx && at[k + 1] - at[k] < 400 ? `<span class="ni">${stepIcon(nx)}</span>Puis ${esc(nx.t.charAt(0).toLowerCase() + nx.t.slice(1))}` : '';
     put('gNext', nh, 1); $('#gNext').style.display = nh ? '' : 'none';
     const m = pointAt(at[k]); v3.getSource('man').setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [m.lng, m.lat] } }); }
@@ -2708,8 +2722,9 @@ function updGuideUI(first){
   const sec = rt.data.dur * left / (g3.total || 1), eta = new Date(Date.now() + sec * 1000);
   put('gLeft', fmtL(Math.round(left / 10) * 10)); put('gTime', fmtT(sec)); put('gEta', eta.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
   setSpeed(g3.speed); updLimit(g3.pos, s && s.t);
-  const far = rt.profile === 'car' ? [800, 250, 40] : [200, 60, 12];
-  far.forEach((lim, j) => { const key = k + ':' + j; if (dn <= lim && !g3.spoken[key] && dn > (j < 2 ? far[j + 1] : -1)) { g3.spoken[key] = 1; (j < 2 ? say : t => sayK(mvKey(s), t))(j < 2 ? `Dans ${fmtD(dn)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}` : s.t); } });
+  const far = rt.profile === 'car' ? [1000, 200, 40] : [200, 60, 12], DK = { 1000: 'd1000', 500: 'd500', 200: 'd200' };
+  far.forEach((lim, j) => { const key = k + ':' + j; if (dn <= lim && !g3.spoken[key] && dn > (j < 2 ? far[j + 1] : -1)) { g3.spoken[key] = 1; if (soft && j < 2) return; const dk = j < 2 && dn > lim * .8 ? DK[lim] : null; // distance « ronde » seulement si elle est juste if (j < 2 && !dk) return say(`Dans ${fmtD(dn)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}`);
+    sayK(mvMan(s, dk), j < 2 ? `Dans ${fmtD(lim)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}` : s.t); } });
   if (left < 12 && !g3.spoken.arr) { g3.spoken.arr = 1; $('#gTxt').textContent = 'Vous êtes arrivé'; $('#gDist').textContent = ''; sayK('arrivee', 'Vous êtes arrivé à destination'); simStop(); }
 }
 function stopGuide(){ const was = g3.on; g3.on = false; $('#overEdge').classList.remove('on'); $('#torchFog').classList.remove('on'); qfog3D(null); wakeOff(); if (was) setTimeout(() => $('#rtClear').click(), 0); setTimeout(() => setSpeed(GEO.spd), 0); cancelAnimationFrame(g3.loop); simStop(); GEO.subs.delete(onFix); if (!S.geoOn) geoStop();
@@ -3038,7 +3053,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '27/11/2026 18:44';
+const APP_VER = '27/11/2026 18:52';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
