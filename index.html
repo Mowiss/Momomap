@@ -791,7 +791,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 17:51</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 27/11/2026 18:07</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="lbl">Guidage GPS</div>
@@ -2258,14 +2258,18 @@ function stepText(type, mod, name, exit){ const m = MOD[mod] || '', on = name ? 
 const fmtT = s => { s = Math.round(s / 60); return s < 60 ? `${s} min` : `${Math.floor(s / 60)} h ${String(s % 60).padStart(2, '0')}`; };
 function rtName(n){ if (!n) return ''; const v = [n.nom_1_droite, n.nom_1_gauche, n.cpx_toponyme_route_nommee, n.cpx_numero, n.nom].find(x => x && String(x).trim()); if (!v) return '';
   const t = String(v).trim(); return t === t.toUpperCase() && /[A-Z]{4}/.test(t) ? t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Du|Des|La|Le|Les|D|L|Et|Sur|Aux|Au)\b/g, w => w.toLowerCase()) : t; }
-async function rtCompute(silent){
+const osrmRoute = async (a, b, extra = '', ms) => { const j = await jget(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true${extra}`, ms);
+  const r = j.routes[0]; return { dist: r.distance, dur: r.duration, geom: r.geometry, steps: r.legs[0].steps.map(s => ({ t: stepText(s.maneuver.type, s.maneuver.modifier, s.name, s.maneuver.exit), d: s.distance, ty: s.maneuver.type, mo: s.maneuver.modifier })), src: 'OSRM' }; };
+async function rtCompute(silent, hd){
   $('#rtRes').innerHTML = '<span class="ld">Calcul de l\'itinéraire…</span>';
-  const { a, b } = rt; let res = null;
-  try { const j = await jget(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=${rt.profile === 'car' ? 'car' : 'pedestrian'}&optimization=fastest&start=${a.lon},${a.lat}&end=${b.lon},${b.lat}&geometryFormat=geojson&getSteps=true&distanceUnit=meter&timeUnit=second`);
+  let { a, b } = rt, res = null;
+  // recalcul en roulant : on part dans le sens de la marche (pas de demi-tour sur l'autoroute)
+  if (hd && rt.profile === 'car') { try { res = await osrmRoute(a, b, `&bearings=${Math.round((hd.brg + 360) % 360)},45;&continue_straight=true`, 5000); } catch(e){}
+    if (!res) { const k = Math.max(120, Math.min(600, (hd.spd || 10) * 7)) / 111320, r = hd.brg * Math.PI / 180; a = { lat: a.lat + Math.cos(r) * k, lon: a.lon + Math.sin(r) * k / Math.cos(a.lat * Math.PI / 180) }; } }
+  if (!res) try { const j = await jget(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=${rt.profile === 'car' ? 'car' : 'pedestrian'}&optimization=fastest&start=${a.lon},${a.lat}&end=${b.lon},${b.lat}&geometryFormat=geojson&getSteps=true&distanceUnit=meter&timeUnit=second`);
     const steps = (j.portions || []).flatMap(p => p.steps || []).map(s => ({ t: stepText(s.instruction && s.instruction.type, s.instruction && s.instruction.modifier, rtName(s.attributes && s.attributes.name), s.instruction && s.instruction.exit), d: s.distance, ty: s.instruction && s.instruction.type, mo: s.instruction && s.instruction.modifier }));
     res = { dist: +j.distance, dur: +j.duration, geom: j.geometry, steps, src: 'IGN Géoplateforme' }; } catch(e){}
-  if (!res && rt.profile === 'car') try { const j = await jget(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true`);
-    const r = j.routes[0]; res = { dist: r.distance, dur: r.duration, geom: r.geometry, steps: r.legs[0].steps.map(s => ({ t: stepText(s.maneuver.type, s.maneuver.modifier, s.name, s.maneuver.exit), d: s.distance, ty: s.maneuver.type, mo: s.maneuver.modifier })), src: 'OSRM' }; } catch(e){}
+  if (!res && rt.profile === 'car') try { res = await osrmRoute(a, b); } catch(e){}
   if (!res) { $('#rtRes').innerHTML = '<span class="mu">Aucun itinéraire trouvé (service injoignable ou points inaccessibles).</span>'; return; }
   rt.data = res; if (rt.line) map.removeLayer(rt.line);
   rt.line = L.geoJSON(res.geom, { style: { color: '#4cc3ff', weight: 6, opacity: .85 } }).addTo(map); if (!silent) map.fitBounds(rt.line.getBounds(), { padding: [60, 60] });
@@ -2543,13 +2547,18 @@ async function onFix(fix){
   const pr = project(pos, g3.fixT ? g3.target : null);
   if (fix.speed != null) g3.speed = fix.speed;
   else if (g3.lastFix) { const dt = (fix.t - g3.lastFix.t) / 1000; if (dt > .3) g3.speed = g3.speed * .5 + .5 * geoDist(g3.lastFix, pos) / dt; }
+  // cap réel : celui du GPS en roulant, sinon celui du déplacement depuis le point précédent
+  if (fix.heading != null && (g3.speed || 0) > 2.5) g3.hdg = fix.heading; else if (g3.lastFix && geoDist(g3.lastFix, pos) > 8) g3.hdg = brg(g3.lastFix, pos);
   g3.lastFix = { ...pos, t: fix.t };
-  const tol = Math.max(45, acc * 1.5);
-  if (pr.off > tol) { g3.offN++;
-    // loin du tracé (au départ ou en route) : on recalcule depuis la position actuelle, comme un GPS
-    if ((g3.offN >= 2 || !g3.fixT) && Date.now() - reT > 10000 && acc < 150) { reT = Date.now(); g3.busy = true;
+  const tol = Math.max(40, acc * 1.5), fast = (g3.speed || 0) > 5;
+  // à contresens du tracé (demi-tour, mauvaise bretelle qui longe la route) : aussi un écart
+  const wrong = pr.off <= tol && fast && g3.hdg != null && g3.fixT && Math.abs(((g3.hdg - bearingAt(pr.along)) % 360 + 540) % 360 - 180) > 130;
+  g3.wrongN = wrong ? (g3.wrongN || 0) + 1 : 0;
+  if (pr.off > tol || g3.wrongN >= 3) { g3.offN++;
+    // loin du tracé (au départ ou en route) : on recalcule depuis la position actuelle, dans le sens de la marche
+    if ((g3.offN >= 2 || !g3.fixT || g3.wrongN >= 3) && Date.now() - reT > 6000 && acc < 150) { reT = Date.now(); g3.busy = true; g3.wrongN = 0;
       toast('Nouveau calcul depuis votre position…'); if (g3.fixT) say('Recalcul de l\'itinéraire');
-      try { rt.a = { lat: pos.lat, lon: pos.lng }; rt.aTxt = $('#rtA').value = 'Ma position'; await rtCompute(true); } finally { g3.busy = false; }
+      try { rt.a = { lat: pos.lat, lon: pos.lng }; rt.aTxt = $('#rtA').value = 'Ma position'; await rtCompute(true, fast && g3.hdg != null ? { brg: g3.hdg, spd: g3.speed } : null); } finally { g3.busy = false; }
       if (!rt.data || !g3.on) return; prepRoute(); set3DData(); loadRadarsRoute(); g3.along = g3.target = 0; g3.offN = 0; g3.fixT = Date.now(); g3.brg = bearingAt(0); $('#gInfo').textContent = ''; return; }
     $('#gInfo').textContent = acc >= 150 ? `Signal GPS faible (± ${Math.round(acc)} m)` : '';
     return; }
@@ -2927,7 +2936,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '27/11/2026 17:51';
+const APP_VER = '27/11/2026 18:07';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
