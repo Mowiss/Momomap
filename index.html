@@ -848,7 +848,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:23</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:25</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1641,11 +1641,12 @@ let ptLayer = L.layerGroup(); if (S.ov.favs !== false) ptLayer.addTo(map);
 const emoIcon = e => L.divIcon({ className: '', iconSize: [34, 40], iconAnchor: [17, 38], html: `<div class="adr-pin emo"><span>${esc(e)}</span></div>` });
 const EMOS = ['🏡','🏘️','🏠','🏢','🏛️','🏭','🏗️','🚧','🍀','🌳','🌲','🌊','💧','🍄‍🟫','⛰️','🏕️','🚜','⛏️','🔧','⚠️','🔥','⭐','❤️','🚩','📍','📦','🅿️','⛽','🍴','☕','🛒','🏥','⛪','🏫','⚡','🚰'];
 let peI = -1, peIc = '';
-async function sharePt(nom, note, lat, lon, mots){ const w = mots || triw(lat, lon), base = location.href.split('#')[0].split('?')[0];
+async function sharePt(nom, note, lat, lon, mots){ const w = mots || triw(lat, lon), base = /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : 'https://mowiss.github.io/Momomap/';
   const url = base + '#///' + encodeURIComponent(w).replace(/%2E/gi, '.'), xy = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-  const text = [nom, note, '///' + w, xy, 'Google Maps : https://maps.google.com/?q=' + lat.toFixed(6) + ',' + lon.toFixed(6)].filter(Boolean).join('\n');
-  if (navigator.share) { try { await navigator.share({ title: nom, text, url }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
-  const all = text + '\nMomoMAP : ' + url; try { await navigator.clipboard.writeText(all); toast('Point copié : collez-le dans un message'); } catch(e){ prompt('Copier :', all); } }
+  // le lien MomoMAP est dans le texte (certaines applis ignorent le champ url) et c'est le seul lien
+  const text = [nom, note, '///' + w + ' · ' + xy, '🗺️ Ouvrir dans MomoMAP : ' + url].filter(Boolean).join('\n');
+  if (navigator.share) { try { await navigator.share({ title: nom, text }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+  const all = text; try { await navigator.clipboard.writeText(all); toast('Point copié : collez-le dans un message'); } catch(e){ prompt('Copier :', all); } }
 function ppShare(i){ const p = points[i]; if (p) sharePt(p.nom, p.note, p.lat, p.lon, p.mots); }
 function ppNav(i){ const p = points[i]; if (p) { map.closePopup(); guideTo(p.lat, p.lon, p.nom); } }
 function ptEdit(i){ map.closePopup(); const p = points[i]; if (!p) return; peI = i; peIc = p.ic || '';
@@ -3381,7 +3382,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:23';
+const APP_VER = '01/12/2026 08:25';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
