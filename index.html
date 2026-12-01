@@ -820,7 +820,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 29/11/2026 16:59</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 06:48</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1171,6 +1171,14 @@ const OVG = [
   ['Tourisme & patrimoine', [
     ['voir', 'Patrimoine & à voir', OI('<path d="M3 21h18M5 18h14M6 18V10M10 18V10M14 18V10M18 18V10M4 10h16L12 4z"/>', '#f2c94c')]
   ]],
+  ['Camping & nuit', [
+    ['bv_bivouac', 'Bivouac & camping sauvage', OI('<path d="M3 20h18L12 4z"/><path d="M12 4v16M9 20l3-6 3 6"/>', '#5fd38d')],
+    ['bv_cabane', 'Cabanes & abris libres', OI('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>', '#c8a06a')],
+    ['bv_refuge', 'Refuges gardés & gîtes', OI('<path d="M2 20 9 7l4 6 2-3 7 10z"/>', '#ff9f43')],
+    ['bv_aire', 'Aires de camping-car', OI('<rect x="2" y="7" width="15" height="10" rx="2"/><path d="M17 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>', '#4fc3f7')],
+    ['bv_parking', 'Parkings autorisés la nuit', OI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>', '#9aa8ff')],
+    ['bv_eau', 'Points d\'eau (montagne)', OI('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', '#38bdf8')]
+  ]],
   ['Foncier & urbanisme', [
     ['cad', 'Parcelles cadastrales', OI('<path d="M3 5l7-2 11 4-2 13-9 1-6-6z"/><path d="M10 3l-1 9 10 1M9 12l-4 3"/>', '#f0a35e')],
     ['bati', 'Bâtiments', OI('<path d="M4 21V9l8-5 8 5v12z"/><path d="M9 21v-6h6v6"/>', '#e57373'), W('BUILDINGS.BUILDINGS', { max: 19 })],
@@ -1198,11 +1206,11 @@ const OVG = [
 ];
 const OVL = {}; OVG.forEach(([, items]) => items.forEach(([k, , , f]) => { if (f) OVL[k] = f; }));
 const ovObjs = {}; S.ov = S.ov || {};
-const ovOn = k => k === 'voir' ? !!S.ov.voir : k === 'favs' || k === 'adr' ? S.ov[k] !== false : k === 'grid' ? S.grid : k === 'cad' ? S.cad : k === 'geol' ? S.geol : k === 'radars' ? !!S.radars : !!S.ov[k];
+const ovOn = k => k === 'voir' || k.startsWith('bv_') ? !!S.ov[k] : k === 'favs' || k === 'adr' ? S.ov[k] !== false : k === 'grid' ? S.grid : k === 'cad' ? S.cad : k === 'geol' ? S.geol : k === 'radars' ? !!S.radars : !!S.ov[k];
 function renderOv(){ S.ovOpen = S.ovOpen || {};
   $('#ovList').innerHTML = OVG.map(([g, items]) => { const n = items.filter(it => ovOn(it[0])).length, op = ovGrpOpen(g, n);
     return `<div class="acc${op ? ' op' : ''}" data-og="${esc(g)}"><button class="ach">${OI('<path d="M9 6l6 6-6 6"/>', 'currentColor')}<span>${esc(g)}</span>${n ? `<i>${n}</i>` : ''}</button>
-      <div class="acb">${items.map(([k, nm, icon]) => `<div class="row ovr"><span class="ovi">${icon}</span><label>${nm}${k === 'grid' ? ' <span class="dim">(G)</span>' : ''}</label><button class="tg${ovOn(k) ? ' on' : ''}" data-ov="${k}"></button></div>${k === 'voir' && S.ov.voir ? `<div id="voirSt" class="ovst">${esc(VOIR.st || 'Zoomez sur une région pour charger les lieux')}</div>` : ''}${k === 'quest' && S.ov.quest ? `<div id="questSt" class="ovst">${esc(qStatText())}</div>` : ''}${k === 'radars' && S.radars ? `<div id="radSt" class="ovst${RAD.bad ? ' bad' : ''}">${esc(RAD.status || '')}</div>` : ''}`).join('')}</div></div>`; }).join(''); }
+      <div class="acb">${items.map(([k, nm, icon]) => `<div class="row ovr"><span class="ovi">${icon}</span><label>${nm}${k === 'grid' ? ' <span class="dim">(G)</span>' : ''}</label><button class="tg${ovOn(k) ? ' on' : ''}" data-ov="${k}"></button></div>${k.startsWith('bv_') && S.ov[k] && k === 'bv_' + Object.keys(BC).find(c => S.ov['bv_' + c]) ? `<div id="bivSt" class="ovst">${esc(BIV.st || 'Zoomez sur une région pour charger les lieux')}</div>` : ''}${k === 'voir' && S.ov.voir ? `<div id="voirSt" class="ovst">${esc(VOIR.st || 'Zoomez sur une région pour charger les lieux')}</div>` : ''}${k === 'quest' && S.ov.quest ? `<div id="questSt" class="ovst">${esc(qStatText())}</div>` : ''}${k === 'radars' && S.radars ? `<div id="radSt" class="ovst${RAD.bad ? ' bad' : ''}">${esc(RAD.status || '')}</div>` : ''}`).join('')}</div></div>`; }).join(''); }
 /* radars fixes : OpenStreetMap via Overpass, chargés par dalle de 0,5° au zoom 9 et plus */
 const RADAR_SVG = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 52" width="${w}" height="${h}"><defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#111"/><rect x="4" width="4" height="8" fill="#ffd400"/></pattern><linearGradient id="bd" x1="0" x2="1"><stop offset="0" stop-color="#8f8f8f"/><stop offset=".5" stop-color="#a9a9a9"/><stop offset="1" stop-color="#8c8c8c"/></linearGradient><radialGradient id="fl" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e8e8e8"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs><rect x="1" y="1" width="38" height="50" fill="url(#hz)" stroke="#555" stroke-width="1"/><rect x="5" y="5" width="30" height="42" fill="url(#bd)"/><rect x="7.5" y="10" width="11" height="8" rx=".8" fill="#1a1a1a"/><rect x="9" y="12" width="8" height="4" rx="2" fill="url(#fl)"/><rect x="21.5" y="11" width="10" height="7.5" fill="#222"/><rect x="7.5" y="26" width="13" height="12" fill="#151515"/></svg>`;
 /* ---------- radars fixes : toute la France en une fois (OpenStreetMap), gardés 7 jours sur l'appareil ---------- */
@@ -1268,6 +1276,7 @@ $('#ovList').addEventListener('click', e => { const t = e.target.closest('[data-
   if (t) { const k = t.dataset.ov; if (k === 'favs' || k === 'adr') return setMine(k, S.ov[k] === false);
     if (k === 'quest') return setQuest(!S.ov.quest);
     if (k === 'voir') return setVoir(!S.ov.voir);
+    if (k.startsWith('bv_')) { S.ov[k] = !S.ov[k]; return setBiv(Object.keys(BC).some(c => S.ov['bv_' + c])); }
     if (k === 'grid') return toggleGrid(); if (k === 'cad') return setCad(!S.cad); if (k === 'geol') return setGeol(!S.geol); if (k === 'radars') return setRadars(!S.radars); return setOv(k, !S.ov[k]); }
   const h = e.target.closest('.ach'); if (h) { const g = h.parentNode.dataset.og, items = (OVG.find(x => x[0] === g) || [, []])[1]; S.ovOpen[g] = !ovGrpOpen(g, items.filter(it => ovOn(it[0])).length); saveSettings(); renderOv(); } });
 let geolLayer = null;
@@ -1468,6 +1477,9 @@ const POI_CAT = [
   [/restaurants?|restos?\b/, '["amenity"="restaurant"]', 'Restaurant'],
   [/\bcafes?\b|\bbars?\b|\bpubs?\b/, '["amenity"~"^(cafe|bar|pub)$"]', 'Café / bar'],
   [/hotels?|motels?|chambres? d.hotes|hebergements?/, '["tourism"~"^(hotel|motel|guest_house|hostel)$"]', 'Hôtel'],
+  [/bivouacs?|camping sauvage/, '["tourism"="camp_site"]["backcountry"="yes"]', 'Bivouac'],
+  [/aires? (de )?camping[- ]?cars?|camping[- ]?cars?|vans?\b/, '["tourism"="caravan_site"]', 'Aire camping-car'],
+  [/refuges?|cabanes?|abris? de montagne/, '["tourism"~"^(alpine_hut|wilderness_hut)$"]', 'Refuge / cabane'],
   [/campings?/, '["tourism"="camp_site"]', 'Camping'],
   [/parkings?|stationnement/, '["amenity"="parking"]', 'Parking'],
   [/distributeurs?( de billets)?|\bdab\b|retrait/, '["amenity"="atm"]', 'Distributeur'],
@@ -3010,6 +3022,62 @@ function setVoir(on){ S.ov.voir = on; saveSettings();
   syncOv(); }
 map.on('moveend', () => { if (S.ov.voir) { voirLoad(); voirRender(); voirStatus(); } });
 if (S.ov.voir) setTimeout(() => setVoir(true), 0);
+/* ---------- Bivouac & nuit gratuite (OpenStreetMap + Refuges.info, sans clé) ---------- */
+const BC = {
+  bivouac: ['Bivouac / camping sauvage', '#5fd38d', '<path d="M3 20h18L12 4z"/><path d="M12 4v16M9 20l3-6 3 6"/>'],
+  cabane: ['Cabane, abri libre', '#c8a06a', '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'],
+  refuge: ['Refuge gardé, gîte', '#ff9f43', '<path d="M2 20 9 7l4 6 2-3 7 10z"/><path d="M14 4h4v3h-4z"/>'],
+  aire: ['Aire camping-car', '#4fc3f7', '<rect x="2" y="7" width="15" height="10" rx="2"/><path d="M17 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'],
+  parking: ['Parking autorisé la nuit', '#9aa8ff', '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>'],
+  eau: ['Point d\'eau', '#38bdf8', '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>']
+};
+const BIV = { tiles: new Map(), items: new Map(), grp: L.layerGroup(), dots: null, busy: 0, st: '', mk: new Map(), err: 0 };
+function bivCatOSM(t){ if (t.tourism === 'wilderness_hut' || t.amenity === 'shelter') return 'cabane'; if (t.tourism === 'alpine_hut') return 'refuge';
+  if (t.tourism === 'caravan_site') return 'aire'; if (t.amenity === 'parking') return 'parking'; return 'bivouac'; }
+function bivCatRI(v){ v = fold(v); if (/bivouac|camping|emplacement/.test(v)) return 'bivouac'; if (/cabane|abri|orri|grange|cabanon/.test(v)) return 'cabane';
+  if (/refuge|gite|gîte/.test(v)) return 'refuge'; if (/eau|source|fontaine/.test(v)) return 'eau'; return null; }
+async function bivFetch(x, y){ const k = x + ',' + y; if (BIV.tiles.has(k)) return; BIV.tiles.set(k, 'loading'); BIV.busy++; bivStatus();
+  const s = tile2lat(y + 1), w = tile2lng(x), n = tile2lat(y), e = tile2lng(x + 1), bb = `${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)}`;
+  const q = `[out:json][timeout:40][bbox:${bb}];(nwr["tourism"="camp_site"]["backcountry"="yes"];nwr["tourism"="camp_site"]["fee"="no"];nwr["tourism"="camp_site"]["camp_site"~"^(basic|wild|backcountry)$"];nwr["tourism"="camp_pitch"]["backcountry"="yes"];nwr["tourism"="wilderness_hut"];nwr["amenity"="shelter"]["shelter_type"~"^(basic_hut|lean_to|weather_shelter)$"];nwr["tourism"="alpine_hut"];nwr["tourism"="caravan_site"];nwr["amenity"="parking"]["motorhome"~"^(yes|designated)$"];nwr["amenity"="parking"]["overnight"="yes"];);out center tags;`;
+  const add = it => { if (!BIV.items.has(it.id)) BIV.items.set(it.id, it); };
+  const jobs = [overpass(q, 45000).then(j => j.elements.forEach(el => { const lat = el.lat ?? (el.center && el.center.lat), lon = el.lon ?? (el.center && el.center.lon), t = el.tags || {}; if (lat == null) return;
+      const cat = bivCatOSM(t); add({ id: 'o' + el.type[0] + el.id, lat, lon, cat, nom: t.name || BC[cat][0], t, src: 'OpenStreetMap',
+        fee: t.fee === 'no' ? 'gratuit' : t.fee === 'yes' ? 'payant' : (t.fee || ''), cap: t.capacity || t.beds || '', note: t.description || t.note || '', web: t.website || t['contact:website'] || '' }); })),
+    jget(`https://www.refuges.info/api/bbox?bbox=${w.toFixed(5)},${s.toFixed(5)},${e.toFixed(5)},${n.toFixed(5)}&type_points=all&nb_points=500&format=geojson&detail=simple`, 20000).then(j => (j && j.features || []).forEach(f => {
+      const p = f.properties || {}, ty = p.type && (p.type.valeur || p.type.nom) || p.type || '', cat = bivCatRI(String(ty)); if (!cat || !f.geometry) return;
+      const [lon, lat] = f.geometry.coordinates; add({ id: 'r' + (p.id || lon + ',' + lat), lat, lon, cat, nom: p.nom || BC[cat][0], t: {}, src: 'Refuges.info', ty: String(ty),
+        fee: '', cap: p.places && (p.places.valeur ?? p.places) || '', note: '', web: p.lien || (p.id ? 'https://www.refuges.info/point/' + p.id : ''), alt: p.coord && p.coord.alt }); }))];
+  const r = await Promise.allSettled(jobs); if (r[0].status === 'rejected') { BIV.tiles.delete(k); BIV.err = 1; } else { BIV.tiles.set(k, 'ok'); BIV.err = 0; }
+  BIV.busy--; bivStatus(); bivRender(); }
+function bivLoad(){ if (!S.ov.biv) return; if (map.getZoom() < 10) return bivStatus();
+  const b = map.getBounds(), [x0, y0] = voirTile(b.getNorth(), b.getWest()), [x1, y1] = voirTile(b.getSouth(), b.getEast()), todo = [];
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) todo.push([x, y]); if (todo.length <= 12) todo.forEach(([x, y]) => bivFetch(x, y)); else bivStatus(); }
+function bivStatus(){ const n = BIV.items.size.toLocaleString('fr-FR');
+  BIV.st = BIV.busy ? 'Chargement des lieux pour la nuit…' : BIV.err ? 'OpenStreetMap ne répond pas, nouvel essai en bougeant la carte' : map.getZoom() < 10 ? `${n} lieux chargés · zoomez sur une région pour en charger d'autres` : `${n} lieux chargés · OpenStreetMap et Refuges.info`;
+  const el = document.getElementById('bivSt'); if (el) el.textContent = BIV.st; }
+const bivIcon = c => L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="voir-ic" style="--c:${BC[c][1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BC[c][2]}</svg></div>` });
+function bivRender(){ if (!S.ov.biv) return; const z = map.getZoom(), b = map.getBounds().pad(.25);
+  if (!map.getPane('voir')) { map.createPane('voir'); map.getPane('voir').style.zIndex = 455; }
+  if (z < 13) { BIV.grp.clearLayers(); BIV.mk.clear(); if (!BIV.dots) BIV.dots = L.layerGroup(); if (!map.hasLayer(BIV.dots)) BIV.dots.addTo(map); BIV.dots.clearLayers(); const cv = BIV.cv || (BIV.cv = L.canvas({ padding: .2, pane: 'voir' }));
+    BIV.items.forEach(it => { if (S.ov['bv_' + it.cat] && b.contains([it.lat, it.lon])) L.circleMarker([it.lat, it.lon], { renderer: cv, pane: 'voir', radius: z < 11 ? 3 : 4.5, color: '#111', weight: 1, fillColor: BC[it.cat][1], fillOpacity: 1 })
+      .bindTooltip(esc(it.nom), { className: 'pt-tip', direction: 'top' }).on('click', () => map.setView([it.lat, it.lon], Math.max(z + 2, 14))).addTo(BIV.dots); }); return; }
+  if (BIV.dots) BIV.dots.clearLayers();
+  BIV.mk.forEach((m, id) => { if (!b.contains(m.getLatLng()) || !S.ov['bv_' + BIV.items.get(id).cat]) { BIV.grp.removeLayer(m); BIV.mk.delete(id); } });
+  BIV.items.forEach(it => { if (BIV.mk.has(it.id) || !S.ov['bv_' + it.cat] || !b.contains([it.lat, it.lon])) return;
+    BIV.mk.set(it.id, L.marker([it.lat, it.lon], { icon: bivIcon(it.cat), pane: 'voir' }).bindTooltip(esc(it.nom), { className: 'pt-tip', direction: 'top', offset: [0, -14] }).on('click', () => bivOpen(it)).addTo(BIV.grp)); }); }
+function bivOpen(it){ const el = document.createElement('div'), t = it.t;
+  const tags = [it.ty || BC[it.cat][0], it.fee, it.cap ? it.cap + ' places' : '', it.alt ? it.alt + ' m' : '', t.drinking_water === 'yes' ? 'eau potable' : '', t.toilets === 'yes' ? 'toilettes' : '', t.power_supply === 'yes' ? 'électricité' : '', t.sanitary_dump_station === 'yes' ? 'vidange' : ''].filter(Boolean).join(' · ');
+  el.innerHTML = `<div class="pp-t"><b>${esc(it.nom)}</b></div><div class="vp-s">${esc(tags)}</div>${it.note ? `<div class="pp-n">${esc(it.note)}</div>` : ''}
+    <div class="vp-s" style="margin-top:6px">Source : ${esc(it.src)} · vérifiez la réglementation locale (parc national, arrêté municipal).</div><div class="pp-w">///${esc(triw(it.lat, it.lon))}</div>
+    <div class="pp-a"><button class="btn pri" data-a="nav">${NAV_IC}Guidage</button><button class="btn" data-a="save" title="Enregistrer dans le carnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>${it.web ? `<a class="btn" href="${esc(it.web)}" target="_blank" rel="noopener" title="Fiche détaillée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ''}</div>`;
+  el.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; map.closePopup(); if (a.dataset.a === 'nav') guideTo(it.lat, it.lon, it.nom); else adrAsk(it.lat, it.lon, it.nom, BC[it.cat][0], it.nom); };
+  L.popup({ className: 'pp', offset: [0, -10], maxWidth: 290, minWidth: 230, autoPanPadding: [20, 90] }).setLatLng([it.lat, it.lon]).setContent(el).openOn(map); }
+function setBiv(on){ const was = !!S.ov.biv; S.ov.biv = on; saveSettings();
+  if (on) { BIV.grp.addTo(map); if (BIV.dots) BIV.dots.addTo(map); bivLoad(); bivRender(); if (!was && map.getZoom() < 10) toast('Zoomez sur une région pour charger les lieux pour la nuit'); }
+  else { map.removeLayer(BIV.grp); BIV.grp.clearLayers(); BIV.mk.clear(); if (BIV.dots) map.removeLayer(BIV.dots); }
+  syncOv(); }
+map.on('moveend', () => { if (S.ov.biv) { bivLoad(); bivRender(); bivStatus(); } });
+if (S.ov.biv) setTimeout(() => setBiv(true), 0);
 $('#zIn').onclick = () => map.zoomIn(); $('#zOut').onclick = () => map.zoomOut();
 function updZoom(){ const cpx = cellPxAt(map.getCenter().lat); $('#stZoom').textContent = `z ${map.getZoom()}` + (S.grid && cpx < S.gridMin ? ' · zoomez pour la grille' : ''); }
 
@@ -3106,7 +3174,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '29/11/2026 16:59';
+const APP_VER = '01/12/2026 06:48';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
