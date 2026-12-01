@@ -848,7 +848,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:25</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:28</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2396,15 +2396,23 @@ function rtChoose(cands){ cands.forEach(c => { c.smp = rtSample(c.geom); c.hash 
   // l'accord entre moteurs prime ; à accord égal, le plus rapide (chaque moteur comparé à lui-même), puis le plus court
   groups.sort((x, y) => (y.n - x.n) || (x.rel - y.rel) || (x.rep.dist - y.rep.dist));
   return groups.slice(0, 4); }
+// recalcul en roulant : plusieurs moteurs en parallèle, et on écarte tout tracé qui commence par un demi-tour
+function rtStartBrg(r){ const c = rtCoords(r.geom); let d = 0; for (let i = 1; i < c.length; i++) { d += geoDist({ lat: c[i - 1][1], lng: c[i - 1][0] }, { lat: c[i][1], lng: c[i][0] }); if (d > 35) return brg({ lat: c[0][1], lng: c[0][0] }, { lat: c[i][1], lng: c[i][0] }); } return null; }
+function rtHasU(r){ let d = 0; for (const s of r.steps) { if (s.mo === 'uturn' || s.ty === 'uturn') return true; d += s.d || 0; if (d > 600) break; } return false; }
+async function rtForward(a, b, hd){ const B = Math.round((hd.brg + 360) % 360), ex = `&bearings=${B},40;&continue_straight=true&alternatives=2`;
+  const k = Math.max(100, Math.min(500, (hd.spd || 8) * 6)) / 111320, r = hd.brg * Math.PI / 180, a2 = { lat: a.lat + Math.cos(r) * k, lon: a.lon + Math.sin(r) * k / Math.cos(a.lat * Math.PI / 180) };
+  const jobs = RT_OSRM(true).map(([u, n]) => jget(osrmUrl(u, a, b, ex), 6000).then(j => osrmParse(j, n)))
+    .concat([ignRoute(a, b, true, 'bdtopo-osrm', 7000), ignRoute(a2, b, true, 'bdtopo-osrm', 7000).then(x => x.map(y => ({ ...y, fwd: 1 })))]);
+  const out = []; await new Promise(done => { let left = jobs.length, first = null; jobs.forEach(p => p.then(x => { out.push(...x); if (!first) first = setTimeout(done, 1800); }).catch(() => {}).finally(() => { if (--left <= 0) done(); })); setTimeout(done, 8000); });
+  if (!out.length) return null;
+  const ok = out.map(x => { const sb = rtStartBrg(x), dev = sb == null ? 0 : Math.abs(((sb - hd.brg) % 360 + 540) % 360 - 180); return { x, dev, u: rtHasU(x) }; });
+  const good = ok.filter(o => !o.u && o.dev < 75).sort((p, q) => p.x.dur - q.x.dur);
+  return (good[0] || ok.filter(o => !o.u).sort((p, q) => p.dev - q.dev)[0] || ok[0]).x; }
 async function rtCompute(silent, hd){
   $('#rtRes').innerHTML = '<span class="ld">Calcul et comparaison des itinéraires…</span>';
   let { a, b } = rt, res = null; const car = rt.profile === 'car';
   // recalcul en roulant : on part dans le sens de la marche (pas de demi-tour sur l'autoroute), au plus vite
-  if (hd && car) { const ex = `&bearings=${Math.round((hd.brg + 360) % 360)},45;&continue_straight=true`;
-    try { res = await Promise.any(RT_OSRM(true).map(([u, n]) => jget(osrmUrl(u, a, b, ex), 5000).then(j => osrmParse(j, n)[0]))); } catch(e){}
-    if (!res) { const k = Math.max(120, Math.min(600, (hd.spd || 10) * 7)) / 111320, r = hd.brg * Math.PI / 180; a = { lat: a.lat + Math.cos(r) * k, lon: a.lon + Math.sin(r) * k / Math.cos(a.lat * Math.PI / 180) };
-      try { res = (await ignRoute(a, b, car, 'bdtopo-osrm', 8000))[0]; } catch(e){} }
-    if (res) { rt.alts = null; return rtShow(res, silent); } }
+  if (hd && car) { res = await rtForward(a, b, hd); if (res) { rt.alts = null; return rtShow(res, silent); } }
   const groups = rtChoose(await rtGather(a, b, car));
   if (!groups.length) { $('#rtRes').innerHTML = '<span class="mu">Aucun itinéraire trouvé (services injoignables ou points inaccessibles).</span>'; return; }
   rt.alts = groups; rtShow(groups[0].rep, silent); }
@@ -2807,9 +2815,9 @@ async function onFix(fix){
   // cap réel : celui du GPS en roulant, sinon celui du déplacement depuis le point précédent
   if (fix.heading != null && (g3.speed || 0) > 2.5) g3.hdg = fix.heading; else if (g3.lastFix && geoDist(g3.lastFix, pos) > 8) g3.hdg = brg(g3.lastFix, pos);
   g3.lastFix = { ...pos, t: fix.t };
-  const tol = Math.max(40, acc * 1.5), fast = (g3.speed || 0) > 5;
+  const tol = Math.max(40, acc * 1.5), fast = (g3.speed || 0) > 1.5;
   // à contresens du tracé (demi-tour, mauvaise bretelle qui longe la route) : aussi un écart
-  const wrong = pr.off <= tol && fast && g3.hdg != null && g3.fixT && Math.abs(((g3.hdg - bearingAt(pr.along)) % 360 + 540) % 360 - 180) > 130;
+  const wrong = pr.off <= tol && (g3.speed || 0) > 3 && g3.hdg != null && g3.fixT && Math.abs(((g3.hdg - bearingAt(pr.along)) % 360 + 540) % 360 - 180) > 130;
   g3.wrongN = wrong ? (g3.wrongN || 0) + 1 : 0;
   if (pr.off > tol || g3.wrongN >= 3) { g3.offN++;
     // loin du tracé (au départ ou en route) : on recalcule depuis la position actuelle, dans le sens de la marche
@@ -3382,7 +3390,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:25';
+const APP_VER = '01/12/2026 08:28';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
