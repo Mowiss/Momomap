@@ -843,7 +843,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:20</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:21</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2523,8 +2523,13 @@ function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">
     <div class="row"><label>Relief (plus lourd)</label><button class="tg${n.relief ? ' on' : ''}" data-nav="relief"></button></div>
     <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>
     <div class="row"><label>Alerte radar sonore (woop woop)</label><button class="tg${n.radSnd !== false ? ' on' : ''}" data-nav="radSnd"></button></div>
+    <div class="row"><label>Son de l'alerte : ${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<b>' + esc(MVS.sndName || 'mon fichier') + '</b>' : 'sirène intégrée'}</label><span style="display:flex;gap:6px">${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<button class="ib" data-rs="del" title="Revenir à la sirène intégrée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>' : ''}<button class="ib" data-rs="play" title="Écouter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><label class="ib" title="Importer mon son (mp3…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><input type="file" accept="audio/*" class="radSndF" hidden></label></span></div>
     <div class="row"><label>Effets si je dépasse la limite (bord, traits de vitesse, flammes)</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
     <div class="row"><label>Flash blanc et alerte 500 m avant un radar</label><button class="tg${n.radFlash ? ' on' : ''}" data-nav="radFlash"></button></div>`; }
+document.addEventListener('click', async e => { const b = e.target.closest('[data-rs]'); if (!b) return; if (b.dataset.rs === 'play') return woop();
+  delete MVS.clips.radarSnd; try { await mvTx('readwrite', st => st.delete('radarSnd')); } catch(err){} renderNavOpt(); });
+document.addEventListener('change', async e => { if (!e.target.classList.contains('radSndF')) return; const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3e6) return toast('Son trop long : 3 Mo maximum');
+  const bl = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' }); MVS.clips.radarSnd = bl; MVS.sndName = f.name; try { localStorage.setItem('momomap.radarSndName', f.name); await mvTx('readwrite', st => st.put(bl, 'radarSnd')); } catch(err){} renderNavOpt(); woop(); });
 function renderNavOpt(){ document.querySelectorAll('.navopt').forEach(el => el.innerHTML = navOptHTML()); }
 document.addEventListener('click', e => { const b = e.target.closest('.navopt [data-nav]'); if (!b || b.tagName === 'SELECT') return; const k = b.dataset.nav;
   S.nav[k] = b.classList.contains('tg') ? !S.nav[k] : b.dataset.v; saveSettings(); renderNavOpt(); applyNav(k); });
@@ -2703,7 +2708,7 @@ const MVN = MV.filter(m => m[0] !== '#');
 const MVS = { clips: {}, rec: null, audio: null };
 const mvDB = () => new Promise((ok, ko) => { const r = indexedDB.open('momomap-voix', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 async function mvTx(mode, fn){ const db = await mvDB(); return new Promise((ok, ko) => { const t = db.transaction('clips', mode), st = t.objectStore('clips'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); }
-async function mvLoad(){ try { const db = await mvDB(); await new Promise(ok => { const st = db.transaction('clips').objectStore('clips'), c = st.openCursor(); c.onsuccess = () => { const x = c.result; if (x) { MVS.clips[x.key] = x.value; x.continue(); } else ok(); }; c.onerror = ok; }); } catch(e){} mvCount(); }
+async function mvLoad(){ try { const db = await mvDB(); await new Promise(ok => { const st = db.transaction('clips').objectStore('clips'), c = st.openCursor(); c.onsuccess = () => { const x = c.result; if (x) { MVS.clips[x.key] = x.value; x.continue(); } else ok(); }; c.onerror = ok; }); } catch(e){} mvCount(); renderNavOpt(); }
 function mvSndUI(){ const ok = !!MVS.clips.radarSnd; $('#mvSnd').classList.toggle('ok', ok); $('#mvSndT').textContent = ok ? (MVS.sndName || 'Son importé') + ' · joué avant l\'annonce radar' : 'Aucun : importez un fichier audio (mp3, m4a, wav…)';
   document.querySelectorAll('#mvSnd [data-s]').forEach(b => b.disabled = !ok); }
 $('#mvSndF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3e6) return toast('Son trop long : 3 Mo maximum');
@@ -2748,7 +2753,7 @@ function sayK(k, t){ return; if (!g3.voice) return; if (k && S.nav.myVoice !== f
 function mvMan(s, dk){ const k = mvKey(s); if (!k) return null; const out = [dk, k]; if (k === 'rond' && s.ex >= 1 && s.ex <= 5) out.push('s' + s.ex); return out; }
 /* sirène « woop woop » synthétisée (codée en dur, aucun fichier) */
 let AC0 = null;
-function woop(){ try { AC0 = AC0 || new (window.AudioContext || window.webkitAudioContext)(); if (AC0.state === 'suspended') AC0.resume(); const t0 = AC0.currentTime + .02, out = AC0.createGain(); out.gain.value = .55; out.connect(AC0.destination);
+function woop(){ if (typeof MVS !== 'undefined' && MVS.clips.radarSnd && mvPlay('radarSnd')) return; try { AC0 = AC0 || new (window.AudioContext || window.webkitAudioContext)(); if (AC0.state === 'suspended') AC0.resume(); const t0 = AC0.currentTime + .02, out = AC0.createGain(); out.gain.value = .55; out.connect(AC0.destination);
   [0, .42].forEach(dt => { const o = AC0.createOscillator(), o2 = AC0.createOscillator(), f = AC0.createBiquadFilter(), g = AC0.createGain(), t = t0 + dt;
     o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 3;
     [o, o2].forEach((x, i) => { x.frequency.setValueAtTime(i ? 362 : 360, t); x.frequency.exponentialRampToValueAtTime(i ? 1290 : 1280, t + .3); x.frequency.exponentialRampToValueAtTime(i ? 1110 : 1100, t + .38); x.connect(f); x.start(t); x.stop(t + .4); });
@@ -3364,7 +3369,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:20';
+const APP_VER = '01/12/2026 08:21';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
