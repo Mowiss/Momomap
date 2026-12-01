@@ -821,7 +821,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 07:02</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 07:41</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2987,6 +2987,8 @@ function voirStatus(){ const z = map.getZoom();
   VOIR.st = VOIR.busy ? 'Chargement des lieux à voir…' : VOIR.err ? 'Le service OpenStreetMap ne répond pas, nouvel essai en bougeant la carte' : z < 10 ? `${VOIR.items.size.toLocaleString('fr-FR')} lieux chargés · zoomez sur une région pour en charger d'autres` : `${VOIR.items.size.toLocaleString('fr-FR')} lieux chargés · OpenStreetMap et Wikipédia`;
   const el = document.getElementById('voirSt'); if (el) { el.textContent = VOIR.st; el.classList.toggle('bad', !!VOIR.err && !VOIR.busy); } }
 const voirIcon = c => L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="voir-ic" style="--c:${VC[c][1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${VC[c][2]}</svg></div>` });
+// les icônes vont dans un calque au-dessus des points de couleur et des radars (dessinés en canvas, qui sinon captent le toucher)
+function mkPane(){ if (!map.getPane('poimk')) { map.createPane('poimk'); map.getPane('poimk').style.zIndex = 470; } return 'poimk'; }
 function voirRender(){ if (!S.ov.voir) return; const z = map.getZoom(), b = map.getBounds().pad(.25);
   if (!map.getPane('voir')) { map.createPane('voir'); map.getPane('voir').style.zIndex = 455; }
   if (z < 13) { VOIR.grp.clearLayers(); VOIR.mk.clear(); if (!VOIR.dots) VOIR.dots = L.layerGroup(); if (!map.hasLayer(VOIR.dots)) VOIR.dots.addTo(map); VOIR.dots.clearLayers(); const cv = VOIR.cv || (VOIR.cv = L.canvas({ padding: .2, pane: 'voir' }));
@@ -2995,7 +2997,7 @@ function voirRender(){ if (!S.ov.voir) return; const z = map.getZoom(), b = map.
   if (VOIR.dots) VOIR.dots.clearLayers(); // marqueurs gardés d'un rendu à l'autre : une fiche ouverte n'est pas détruite quand la carte bouge
   VOIR.mk.forEach((m, id) => { if (!b.contains(m.getLatLng())) { VOIR.grp.removeLayer(m); VOIR.mk.delete(id); } });
   VOIR.items.forEach(it => { if (VOIR.mk.has(it.id) || !b.contains([it.lat, it.lon])) return;
-    VOIR.mk.set(it.id, L.marker([it.lat, it.lon], { icon: voirIcon(it.cat), pane: 'voir' }).bindTooltip(esc(it.nom), { className: 'pt-tip', direction: 'top', offset: [0, -14] })
+    VOIR.mk.set(it.id, L.marker([it.lat, it.lon], { icon: voirIcon(it.cat), pane: mkPane() }).bindTooltip(esc(it.nom), { className: 'pt-tip', direction: 'top', offset: [0, -14] })
     .on('click', () => voirOpen(it)).addTo(VOIR.grp)); }); }
 function voirOpen(it){ VOIR.pop = L.popup({ className: 'pp', offset: [0, -10], maxWidth: 290, minWidth: 230, autoPanPadding: [20, 90] }).setLatLng([it.lat, it.lon]).setContent(voirPop(it)).openOn(map); }
 function voirPop(it){ const t = it.t, el = document.createElement('div'), mh = t.heritage || t['heritage:operator'] === 'mhs' || t['ref:mhs'];
@@ -3068,7 +3070,7 @@ function bivRender(){ if (!S.ov.biv) return; const z = map.getZoom(), b = map.ge
   if (BIV.dots) BIV.dots.clearLayers();
   BIV.mk.forEach((m, id) => { if (!b.contains(m.getLatLng()) || !S.ov['bv_' + BIV.items.get(id).cat]) { BIV.grp.removeLayer(m); BIV.mk.delete(id); } });
   BIV.items.forEach(it => { if (BIV.mk.has(it.id) || !S.ov['bv_' + it.cat] || !b.contains([it.lat, it.lon])) return;
-    BIV.mk.set(it.id, L.marker([it.lat, it.lon], { icon: bivIcon(it.cat), pane: 'voir' }).bindTooltip(esc(it.nom), { className: 'pt-tip', direction: 'top', offset: [0, -14] }).on('click', () => bivOpen(it)).addTo(BIV.grp)); }); }
+    BIV.mk.set(it.id, L.marker([it.lat, it.lon], { icon: bivIcon(it.cat), pane: mkPane() }).bindTooltip(esc(it.nom), { className: 'pt-tip', direction: 'top', offset: [0, -14] }).on('click', () => bivOpen(it)).addTo(BIV.grp)); }); }
 function bivOpen(it){ const el = document.createElement('div'), t = it.t;
   const tags = [it.ty || BC[it.cat][0], it.fee, it.cap ? it.cap + ' places' : '', it.alt ? it.alt + ' m' : '', t.drinking_water === 'yes' ? 'eau potable' : '', t.toilets === 'yes' ? 'toilettes' : '', t.power_supply === 'yes' ? 'électricité' : '', t.sanitary_dump_station === 'yes' ? 'vidange' : '', t.maxheight ? 'hauteur max ' + t.maxheight + ' m' : '', t.maxstay ? 'durée max ' + t.maxstay : ''].filter(Boolean).join(' · ');
   el.innerHTML = `<div class="pp-t"><b>${esc(it.nom)}</b></div><div class="vp-s">${esc(tags)}</div>${it.note ? `<div class="pp-n">${esc(it.note)}</div>` : ''}
@@ -3197,7 +3199,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 07:02';
+const APP_VER = '01/12/2026 07:41';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
