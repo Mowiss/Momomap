@@ -841,7 +841,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:15</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:17</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1013,6 +1013,7 @@ setTimeout(done,4700);
 <div id="filelbl">Fichier : <b id="fileName">sans titre</b> <span id="dirty"></span></div>
 <div id="zoomc">
   <button class="ib" id="zMode" title="Mode de Momo : Wanderer (balade) ou Quest (conquête)"><span id="zModeE">🧭</span></button>
+  <button class="ib" id="zShare" title="Partager ma position (lien MomoMAP)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>
   <button class="ib" id="zLoc" title="Centrer sur moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button class="ib" id="zIn" title="Zoom avant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ib" id="zOut" title="Zoom arrière"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
@@ -2949,6 +2950,8 @@ function setMomoMode(m, quiet){ S.mmode = m; saveSettings(); $('#zModeE').textCo
   if (meDot) meDot.setIcon(meIcon()); if (typeof momoMk !== 'undefined' && momoMk) momoMk.getElement().innerHTML = momoHTML();
   if (typeof setQuest === 'function') setQuest(m === 'quest', true); if (typeof djMode === 'function') djMode();
   if (!quiet) toast(m === 'quest' ? '⚔️ Mode Quest : le brouillard tombe, partez à la conquête des donjons !' : '🧭 Mode Wanderer : Momo se balade avec son baluchon'); }
+$('#zShare').onclick = async () => { const c = GEO.last ? { lat: GEO.last.lat, lng: GEO.last.lng } : map.getCenter(), me = !!GEO.last;
+  const r = await revAdr(c.lat, c.lng); sharePt(me ? 'Je suis ici : ' + r.label : r.label, '', c.lat, c.lng); };
 $('#zMode').onclick = () => setMomoMode(S.mmode === 'quest' ? 'wander' : 'quest');
 // suivi de Momo = écran maintenu allumé
 function followWake(){ if (GEO.follow || g3.on) wakeOn(); else wakeOff(); }
@@ -3340,7 +3343,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:15';
+const APP_VER = '01/12/2026 08:17';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
