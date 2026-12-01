@@ -841,7 +841,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:07</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:15</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3185,7 +3185,7 @@ function setZones(on){ S.ov.bv_zones = on; saveSettings(); if (on) { ZON.grp.add
 map.on('moveend', () => { if (S.ov.bv_zones) zonLoad(); });
 if (S.ov.bv_zones) setTimeout(() => setZones(true), 0);
 /* ---------- ⚔️ Quest : donjons à conquérir (lieux notables OSM/Wikipédia, sinon la mairie) ; commune conquise = brouillard levé ---------- */
-const DJ = { tiles: new Map(), items: new Map(), dep: {}, depBusy: {}, ptDep: new Map(), com: new Map(), grp: L.layerGroup(), mk: new Map() };
+const DJ = { bord: L.layerGroup(), bordKey: '', tiles: new Map(), items: new Map(), dep: {}, depBusy: {}, ptDep: new Map(), com: new Map(), grp: L.layerGroup(), mk: new Map() };
 S.qv = S.qv || {}; S.qc = S.qc || {};
 const TOWER = flag => `<svg viewBox="0 0 30 40" class="dj-ic"><path d="M7 14h16l-1.6 23H8.6z" fill="#d9a066" stroke="#14161b" stroke-width="1.6"/><path d="M15 14h8l-1.6 23H15z" fill="#c4874d"/><path d="M5 9h20v6H5z" fill="#e2b07a" stroke="#14161b" stroke-width="1.6"/><path d="M5 9V5.5h3.4V9M11.6 9V5.5h3.4V9M18.2 9V5.5h3.4V9M21.6 9V5.5H25V9" fill="#e2b07a" stroke="#14161b" stroke-width="1.4"/><path d="M12 20.5v4M15 20.5v4M18 20.5v4" stroke="#6b3a1e" stroke-width="1.8" stroke-linecap="round"/><path d="M12.4 37v-5a2.6 2.6 0 0 1 5.2 0v5" fill="#6b3a1e"/>${flag ? '<path class="dj-mast" d="M15 5.5V-7" stroke="#14161b" stroke-width="1.4"/><path class="dj-flag" d="M15 -7l9 3-9 3z" fill="#e53935" stroke="#14161b" stroke-width="1"/>' : ''}</svg>`;
 const djIcon = (v, gold) => L.divIcon({ className: '', iconSize: [30, 40], iconAnchor: [15, 38], html: `<div class="dj${v ? ' v' : ''}${gold ? ' gold' : ''}">${TOWER(v)}</div>` });
@@ -3201,14 +3201,14 @@ async function djDept(lat, lon){ const key = lat.toFixed(2) + ',' + lon.toFixed(
   const j = await jget(`https://geo.api.gouv.fr/communes?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&fields=codeDepartement&format=json`, 10000); const d = j && j[0] && j[0].codeDepartement; DJ.ptDep.set(key, d); return d; }
 async function djLoadDep(d){ if (!d || DJ.dep[d] || DJ.depBusy[d]) return; DJ.depBusy[d] = 1;
   try { const j = await jget(`https://geo.api.gouv.fr/departements/${d}/communes?fields=code,nom,contour&format=geojson&geometry=contour`, 30000);
-    DJ.dep[d] = (j && j.features || []).map(f => ({ code: f.properties.code, nom: f.properties.nom, g: f.geometry, bb: gBBox(f.geometry) })); djAssign(); } catch(e){} DJ.depBusy[d] = 0; }
+    DJ.dep[d] = (j && j.features || []).map(f => ({ code: f.properties.code, nom: f.properties.nom, g: f.geometry, bb: gBBox(f.geometry) })); djAssign(); djBorders(); } catch(e){} DJ.depBusy[d] = 0; }
 function gBBox(g){ let a = 180, b = 90, c = -180, d = -90; const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; polys.forEach(p => p[0].forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); })); return [a, b, c, d]; }
 function inRing(x, y, r){ let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
 function inGeom(x, y, g){ const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; return polys.some(p => inRing(x, y, p[0]) && !p.slice(1).some(h => inRing(x, y, h))); }
 function djAssign(){ const all = Object.values(DJ.dep).flat(); if (!all.length) return;
   DJ.items.forEach(it => { if (it.com) return; const c = all.find(c => it.lon >= c.bb[0] && it.lon <= c.bb[2] && it.lat >= c.bb[1] && it.lat <= c.bb[3] && inGeom(it.lon, it.lat, c.g));
     if (!c) return; it.com = c.code; if (!DJ.com.has(c.code)) DJ.com.set(c.code, { code: c.code, nom: c.nom, g: c.g, ids: new Set() }); DJ.com.get(c.code).ids.add(it.id); });
-  DJ.com.forEach(djCheck); djRender(); }
+  DJ.com.forEach(djCheck); djRender(); djBorders(); }
 // donjons effectifs d'une commune : ses lieux notables, sinon sa mairie
 function djOf(c){ const its = [...c.ids].map(id => DJ.items.get(id)), nb = its.filter(i => !i.mairie); return nb.length ? nb : its.filter(i => i.mairie).slice(0, 1); }
 const djActive = it => { const c = it.com && DJ.com.get(it.com); return !!c && djOf(c).includes(it); };
@@ -3218,10 +3218,10 @@ function djCheck(c){ const d = djOf(c); if (!d.length || S.qc[c.code] || !d.ever
 function djVisit(fix){ if (S.mmode !== 'quest' || (fix.acc || 99) > 60) return; let ch = false;
   DJ.items.forEach(it => { if (S.qv[it.id] || !djActive(it) || geoDist({ lat: it.lat, lng: it.lon }, fix) > 60) return; S.qv[it.id] = Date.now(); ch = true;
     toast(`🚩 Donjon conquis : ${it.nom}`); const c = DJ.com.get(it.com); if (c && djCheck(c)) { setTimeout(() => toast(`🏰 ${c.nom} est conquise ! Le brouillard se lève sur toute la commune`), 2600); if (QUEST.layer) QUEST.layer.draw(); } });
-  if (ch) { saveSettings(); DJ.mk.forEach(m => map.removeLayer(m)); DJ.mk.clear(); djRender(); qStats(); } }
+  if (ch) { saveSettings(); DJ.mk.forEach(m => map.removeLayer(m)); DJ.mk.clear(); djRender(); djBorders(); qStats(); } }
 GEO.subs.add(djVisit);
-async function djLoad(){ if (S.mmode !== 'quest' || map.getZoom() < 11) return; const b = map.getBounds(), [x0, y0] = voirTile(b.getNorth(), b.getWest()), [x1, y1] = voirTile(b.getSouth(), b.getEast());
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) djFetch(x, y);
+async function djLoad(){ if (S.mmode !== 'quest' || map.getZoom() < 9) return; const b = map.getBounds(), [x0, y0] = voirTile(b.getNorth(), b.getWest()), [x1, y1] = voirTile(b.getSouth(), b.getEast());
+  if (map.getZoom() >= 11) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) djFetch(x, y);
   try { const ds = new Set(); for (const [la, lo] of [[b.getCenter().lat, b.getCenter().lng], [b.getNorth(), b.getWest()], [b.getSouth(), b.getEast()]]) ds.add(await djDept(la, lo)); ds.forEach(djLoadDep); } catch(e){} }
 function djRender(){ if (!map.hasLayer(DJ.grp)) return; const z = map.getZoom(), b = map.getBounds().pad(.3);
   if (z < 11) { DJ.grp.clearLayers(); DJ.mk.clear(); return; }
@@ -3235,7 +3235,13 @@ function djOpen(it){ const c = DJ.com.get(it.com), d = c ? djOf(c) : [], n = d.f
   el.onclick = e => { if (e.target.closest('[data-a=nav]')) { map.closePopup(); guideTo(it.lat, it.lon, it.nom); } };
   const pop = L.popup({ className: 'pp', offset: [0, -30], maxWidth: 290, minWidth: 230, autoPanPadding: [20, 90] }).setLatLng([it.lat, it.lon]).setContent(el).openOn(map);
   if (!it.mairie) voirWiki(it).then(w => { if (!w) return; if (w.img) { const x = el.querySelector('.vp-img'); x.style.backgroundImage = `url("${w.img}")`; x.classList.add('on'); } if (w.txt) el.querySelector('.vp-x').textContent = w.txt; if (pop.isOpen()) pop.update(); }); }
-function djMode(){ const on = S.mmode === 'quest'; if (on) { DJ.grp.addTo(map); djLoad(); djRender(); } else { map.removeLayer(DJ.grp); DJ.grp.clearLayers(); DJ.mk.clear(); } }
+// limites des communes, visibles en mode Quest (dorées une fois conquises)
+function djBorders(){ if (S.mmode !== 'quest') return; if (!map.getPane('djb')) { map.createPane('djb'); map.getPane('djb').style.zIndex = 452; }
+  const all = Object.values(DJ.dep).flat(), key = all.length + ':' + Object.keys(S.qc).length + ':' + Object.keys(S.qv).length; if (key === DJ.bordKey) return; DJ.bordKey = key; DJ.bord.clearLayers();
+  all.forEach(c => { const won = !!S.qc[c.code], cc = DJ.com.get(c.code), d = cc ? djOf(cc) : [], n = d.filter(i => S.qv[i.id]).length;
+    L.geoJSON(c.g, { pane: 'djb', style: { color: won ? '#ffd400' : '#e2b07a', weight: won ? 3 : 1.8, opacity: won ? .95 : .75, dashArray: won ? null : '7 6', fill: false } })
+      .bindTooltip(`<b>${won ? '🏰 ' : ''}${esc(c.nom)}</b>${won ? ' · conquise' : d.length ? ` · ${n}/${d.length} donjon${d.length > 1 ? 's' : ''}` : ''}`, { className: 'pt-tip', sticky: true }).addTo(DJ.bord); }); }
+function djMode(){ const on = S.mmode === 'quest'; if (on) { DJ.grp.addTo(map); DJ.bord.addTo(map); DJ.bordKey = ''; djLoad(); djRender(); djBorders(); } else { map.removeLayer(DJ.grp); DJ.grp.clearLayers(); DJ.mk.clear(); map.removeLayer(DJ.bord); } }
 map.on('moveend', () => { if (S.mmode === 'quest') { djLoad(); djRender(); } });
 $('#zIn').onclick = () => disp3d() && v3 ? v3.zoomIn() : map.zoomIn(); $('#zOut').onclick = () => disp3d() && v3 ? v3.zoomOut() : map.zoomOut();
 function updZoom(){ const cpx = cellPxAt(map.getCenter().lat); $('#stZoom').textContent = `z ${map.getZoom()}` + (S.grid && cpx < S.gridMin ? ' · zoomez pour la grille' : ''); }
@@ -3334,7 +3340,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:07';
+const APP_VER = '01/12/2026 08:15';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
