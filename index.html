@@ -408,6 +408,11 @@ body.disp3d #status,body.disp3d #filelbl{display:none}
 #zMode span{font-size:19px;line-height:1}#zMode.quest{border-color:#c0392b}
 #v3d.on{display:block}
 #v3map{position:absolute;inset:0}
+#vside{display:none!important}
+#vnav{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:8px}
+#vnav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:rgba(20,22,27,.88);color:var(--tx);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);font:700 13px var(--ui);backdrop-filter:blur(4px)}
+#vnav button svg{width:24px;height:24px}#vnCmp svg{transition:transform .08s linear}
+#vnav button:active{transform:scale(.92)}
 #vside{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:5;display:flex;align-items:center;transition:transform .25s ease}
 #vside .vctl{margin-right:10px}
 #vside.hid{transform:translateY(-50%) translateX(calc(100% - 26px))}
@@ -843,7 +848,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:21</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:23</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -895,6 +900,7 @@ setTimeout(done,4700);
   <div id="v3map"></div>
   <div id="torchFog"></div>
   <div id="gTop"><div class="gmain"><div id="gIco"></div><div class="gt"><b id="gDist"></b><span id="gTxt"></span><span id="gInfo"></span></div></div><div id="gNext"></div></div>
+  <div id="vnav"><button id="vnCmp" title="Remettre le nord en haut (touche N)"><svg viewBox="0 0 24 24"><path d="M12 2.5 15.2 12H8.8z" fill="#e53935"/><path d="M12 21.5 8.8 12h6.4z" fill="#cfd6df"/><circle cx="12" cy="12" r="1.6" fill="#14161b"/></svg></button><button id="vnTilt" title="Basculer vue inclinée / à plat (touche T)">2D</button><button id="vnOpt" title="Fond, relief, affichage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
   <div id="vside"><button id="vTab" title="Afficher / masquer les commandes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
   <div class="vctl">
     <button class="ib" id="vClose" title="Revenir à la carte 2D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -2599,7 +2605,8 @@ async function open3D(guide){ vSide(true);
   const c = map.getCenter();
   if (!v3) {
     v3 = new maplibregl.Map({ container: 'v3map', attributionControl: { compact: true }, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, style: rasterStyle(), center: [c.lng, c.lat], zoom: Math.min(map.getZoom() - 1, 19), pitch: 55, maxPitch: 80 });
-    v3.on('rotate', upd3D); v3.on('pitch', upd3D); v3.on('dragstart', e => { if (!g3.on && e.originalEvent && GEO.follow) { GEO.follow = false; updLocBtn(); } });
+    v3.on('rotate', upd3D); v3.on('pitch', upd3D); v3.touchZoomRotate.enableRotation(); v3.touchPitch.enable(); v3.dragRotate.enable(); try { v3.keyboard.enable(); } catch(e){}
+    if (!S.gestHint) { S.gestHint = 1; saveSettings(); setTimeout(() => toast('Vue 3D : tournez à deux doigts, glissez deux doigts vers le haut ou le bas pour incliner (sur PC : clic droit + glisser, touche N = nord)'), 1500); } v3.on('dragstart', e => { if (!g3.on && e.originalEvent && GEO.follow) { GEO.follow = false; updLocBtn(); } });
     ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart'].forEach(ev => v3.on(ev, e => { if (g3.on && e.originalEvent) gFree(); }));
     { const gc = v3.getCanvasContainer(); let pd = null; // le doigt sur la carte suspend la caméra : on peut regarder ailleurs
       gc.addEventListener('pointerdown', e => { if (!g3.on) return; pd = { x: e.clientX, y: e.clientY, n: pd ? pd.n + 1 : 1 }; g3.hold = true; }, true);
@@ -2623,7 +2630,7 @@ function set3DData(){
 }
 function setTerrain(on, fromNav){ if (fromNav || g3.on) { S.nav.relief = on; renderNavOpt(); } else S.relief3d = on; saveSettings(); $('#vRel').classList.toggle('on', on); try { v3.setTerrain(on ? { source: 'dem', exaggeration: 1.25 } : null); } catch(e){}
   if (v3.getLayer('hill')) v3.setLayoutProperty('hill', 'visibility', on ? 'visible' : 'none'); }
-function upd3D(){ if (!v3) return; $('#vCompass svg').style.transform = `rotate(${-v3.getBearing()}deg)`; $('#vPitch').textContent = Math.round(v3.getPitch()) + '°'; }
+function upd3D(){ if (!v3) return; $('#vnCmp svg').style.transform = `rotate(${-v3.getBearing()}deg)`; $('#vnTilt').textContent = v3.getPitch() > 5 ? '2D' : '3D'; $('#vCompass svg').style.transform = `rotate(${-v3.getBearing()}deg)`; $('#vPitch').textContent = Math.round(v3.getPitch()) + '°'; }
 function close3D(){ stopGuide(); if (S.disp3d) { $('#gBar').classList.remove('on'); $('#gTop').classList.remove('on'); if (GEO.last) me3D(GEO.last, GEO.follow); return; } $('#v3d').classList.remove('on'); document.body.classList.remove('v3'); document.body.insertBefore($('#spd'), $('#toast'));
   if (v3) { const c = v3.getCenter(); map.setView([c.lat, c.lng], Math.round(v3.getZoom() + 1)); } }
 const disp3d = () => document.body.classList.contains('disp3d');
@@ -2635,6 +2642,11 @@ $('#sDisp3d').onclick = () => setDisp3d(!S.disp3d);
 function me3D(fix, center){ if (!v3) return; if (!momoMk) { const el = document.createElement('div'); el.className = 'momo'; el.innerHTML = momoHTML(); momoMk = new maplibregl.Marker({ element: el, opacity: '1', opacityWhenCovered: '1', anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }); }
   momoMk.setLngLat([fix.lng, fix.lat]); if (!momoMk._map) momoMk.addTo(v3); momoMk.getElement().classList.toggle('walk', (fix.speed || 0) > .6);
   if (center) v3.jumpTo({ center: [fix.lng, fix.lat] }); }
+$('#vnCmp').onclick = () => v3 && v3.easeTo({ freezeElevation: true, bearing: 0, duration: 400 });
+$('#vnTilt').onclick = () => v3 && v3.easeTo({ freezeElevation: true, pitch: v3.getPitch() > 5 ? 0 : 60, duration: 450 });
+$('#vnOpt').onclick = () => $('#vOpt').click();
+document.addEventListener('keydown', e => { if (!v3 || !$('#v3d').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase(); if (k === 'n') $('#vnCmp').click(); else if (k === 't') $('#vnTilt').click(); });
 $('#vClose').onclick = () => disp3d() && !g3.on ? setDisp3d(false) : close3D();
 $('#vCompass').onclick = () => v3.easeTo({ freezeElevation: true, bearing: 0, pitch: v3.getPitch() < 5 ? 55 : v3.getPitch() });
 $('#vRotL').onclick = () => v3.easeTo({ freezeElevation: true, bearing: v3.getBearing() - 30 }); $('#vRotR').onclick = () => v3.easeTo({ freezeElevation: true, bearing: v3.getBearing() + 30 });
@@ -3369,7 +3381,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:21';
+const APP_VER = '01/12/2026 08:23';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
