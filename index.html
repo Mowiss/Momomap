@@ -820,7 +820,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 06:48</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 06:49</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1168,10 +1168,8 @@ const OVG = [
     ['favs', 'Points favoris', OI('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', '#fff200')],
     ['quest', 'MomoQuest', OI('<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/><path d="M14.8 9.2 13 13l-3.8 1.8L11 11z" fill="#fff200"/>', '#fff200')],
     ['adr', 'Domicile, travail & carnet', OI('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>', '#fff200')] ]],
-  ['Tourisme & patrimoine', [
-    ['voir', 'Patrimoine & à voir', OI('<path d="M3 21h18M5 18h14M6 18V10M10 18V10M14 18V10M18 18V10M4 10h16L12 4z"/>', '#f2c94c')]
-  ]],
-  ['Camping & nuit', [
+  ['Tourisme', [
+    ['voir', 'Patrimoine & à voir', OI('<path d="M3 21h18M5 18h14M6 18V10M10 18V10M14 18V10M18 18V10M4 10h16L12 4z"/>', '#f2c94c')],
     ['bv_bivouac', 'Bivouac & camping sauvage', OI('<path d="M3 20h18L12 4z"/><path d="M12 4v16M9 20l3-6 3 6"/>', '#5fd38d')],
     ['bv_cabane', 'Cabanes & abris libres', OI('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>', '#c8a06a')],
     ['bv_refuge', 'Refuges gardés & gîtes', OI('<path d="M2 20 9 7l4 6 2-3 7 10z"/>', '#ff9f43')],
@@ -3130,7 +3128,7 @@ const GUIDE = [
   <h3>Guidage GPS</h3><p><b>Guidage</b> ouvre la vue 3D inclinée : Momo suit votre position GPS le long de l'itinéraire, la carte tourne dans le sens de la marche, et le bandeau vert annonce la prochaine manœuvre (avec la voix, désactivable). Hors itinéraire, le trajet est recalculé. Sans GPS (sur ordinateur), le bouton <b>Simulation</b> fait rouler Momo le long du parcours. Si vous déplacez la carte, le bouton flèche recentre sur Momo.</p>
   <h3>Vue 3D</h3><p>Le bouton <b>3D</b> au-dessus du zoom ouvre la carte inclinée avec le relief : boussole (nord en haut), rotation à gauche ou à droite, inclinaison plus ou moins forte, relief activable. À la souris : clic droit maintenu (ou Ctrl + glisser) pour tourner et incliner ; à deux doigts sur téléphone.</p>
   <h3>Modifier un objet</h3><p>Choisissez le <b>calque d'édition</b> (Dessins ou un calque importé, KMZ compris) : ses objets sont listés et les nouveaux dessins y sont ajoutés. Avec <b>Modifier la forme d'un objet</b>, cliquez un objet : glissez ses sommets, glissez un point milieu pour en créer un, double-clic sur un sommet pour le supprimer.</p>`],
- ['À voir', `<h3>Patrimoine & à voir</h3><p>Calques → Superpositions → Tourisme & patrimoine → <b>Patrimoine & à voir</b> affiche, partout en France, les châteaux et forts, monuments historiques, édifices religieux, ruines et sites archéologiques, points de vue, musées et sites naturels (cascades, grottes, sommets connus). Les lieux se chargent quand vous zoomez sur une région ; en vue éloignée ce sont des points de couleur, de près des icônes.</p><p>Touchez un lieu : photo et résumé Wikipédia quand il en existe, son Trimo, et les boutons <b>Guidage</b>, enregistrer dans le carnet et Wikipédia. La recherche comprend aussi « château gap », « point de vue », « musée », « cascade », « monuments historiques 20 km »… Données OpenStreetMap et Wikipédia, sans clé.</p>`],
+ ['À voir', `<h3>Patrimoine & à voir</h3><p>Calques → Superpositions → Tourisme → <b>Patrimoine & à voir</b> affiche, partout en France, les châteaux et forts, monuments historiques, édifices religieux, ruines et sites archéologiques, points de vue, musées et sites naturels (cascades, grottes, sommets connus). Les lieux se chargent quand vous zoomez sur une région ; en vue éloignée ce sont des points de couleur, de près des icônes.</p><p>Touchez un lieu : photo et résumé Wikipédia quand il en existe, son Trimo, et les boutons <b>Guidage</b>, enregistrer dans le carnet et Wikipédia. La recherche comprend aussi « château gap », « point de vue », « musée », « cascade », « monuments historiques 20 km »… Données OpenStreetMap et Wikipédia, sans clé.</p>`],
  ['MomoQuest', `<h3>MomoQuest, le brouillard de guerre</h3><p>Activez <b>MomoQuest</b> dans Calques → Superpositions → MomoMAP : la carte se couvre d'un brouillard qui se lève partout où vous êtes passé avec l'appli ouverte (une bande d'environ 100 m autour de votre trajet). La surface explorée s'affiche sous l'interrupteur, en km² et en pourcentage du monde et de la France.</p><p>L'exploration est enregistrée même quand le brouillard est masqué, avec vos paramètres sur cet appareil. Les positions trop imprécises et la simulation de guidage ne comptent pas.</p>`],
  ['Recherche & carnet', `<h3>Lieux et commerces</h3><p>Tapez une enseigne ou un type de lieu, avec ou sans commune : « macdo aubagne », « pharmacie gap », « station service 50 km », « leroy merlin dans un rayon de 30 km ». Sans commune, la recherche se fait autour de vous. Les résultats (OpenStreetMap) sont listés du plus proche au plus loin et numérotés sur la carte ; touchez-en un pour <b>Chercher</b>, lancer le <b>Guidage</b> ou l'enregistrer.</p><h3>Carnet d'adresses</h3><p>Le bouton marque-page d'une adresse, ou l'appui long sur la carte → « Enregistrer l'adresse », la range en <b>Domicile</b>, <b>Travail</b> ou dans le carnet. Touchez la barre de recherche vide : vos adresses s'affichent pour y aller ou lancer le guidage en un geste. Le carnet se gère dans <b>Mes points</b> et reste sur cet appareil.</p><p>L'appui long sur la carte propose aussi <b>Guidage jusqu'ici</b>.</p>`],
  ['Mes points', `<h3>Points favoris</h3>
@@ -3174,7 +3172,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 06:48';
+const APP_VER = '01/12/2026 06:49';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
