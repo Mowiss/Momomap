@@ -201,6 +201,8 @@ input[type=range]{accent-color:var(--acc);width:130px}
 .dj.v .dj-flag{transform-origin:15px -4px;animation:flagW 1.2s ease-in-out infinite alternate}
 @keyframes flagW{from{transform:skewY(-6deg) scaleX(.9)}to{transform:skewY(6deg) scaleX(1)}}
 .dj-prog{position:relative;margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--panel2);overflow:hidden;font-size:12.5px}.dj-prog b{position:relative;z-index:1}.dj-prog i{position:absolute;left:0;top:0;bottom:0;background:rgba(229,57,53,.35)}
+.pin-ic svg{width:34px;height:46px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.pp-a.pin-a .btn:not(.pri){width:36px}
 .vp-s{color:var(--mut);font-size:12px;margin-top:2px}
 .pp-a a.btn{display:grid;place-items:center;text-decoration:none;color:var(--tx)}
 .pp-t{display:flex;align-items:center;gap:7px;font-size:15px;padding-right:14px}.pp-t span{font-size:20px}
@@ -841,7 +843,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:17</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:20</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1000,6 +1002,7 @@ setTimeout(done,4700);
   <div style="display:flex;justify-content:flex-end"><button class="btn" id="abX" style="flex:none;padding:0 14px">Annuler</button></div>
 </div></div>
 <div id="ctxm">
+  <button data-c="pin">📍 Planter un pin</button>
   <button data-c="nav">Guidage jusqu'ici</button>
   <button data-c="parcel">Interroger la parcelle ici</button>
   <button data-c="fav">Ajouter aux favoris ici</button>
@@ -2213,17 +2216,35 @@ $('#pCopy').onclick = () => { if (parcelData && parcelData.ref) copy(parcelData.
 /* ---------- menu clic droit ---------- */
 const cm = $('#ctxm'); let cmAt = null;
 map.on('contextmenu', e => { cmAt = e.latlng; const p = e.containerPoint, sz = map.getSize();
-  cm.style.left = Math.min(p.x, sz.x - 230) + 'px'; cm.style.top = Math.min(p.y, sz.y - 280) + 'px'; cm.classList.add('on'); });
+  cm.style.left = Math.min(p.x, sz.x - 230) + 'px'; cm.style.top = Math.min(p.y, sz.y - 320) + 'px'; cm.classList.add('on'); });
 ['click', 'movestart', 'zoomstart'].forEach(ev => map.on(ev, () => cm.classList.remove('on')));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cm.classList.remove('on'); });
-cm.onclick = e => { const a = e.target.closest('[data-c]'); if (!a || !cmAt) return; cm.classList.remove('on'); const { lat, lng } = cmAt;
+cm.onclick = e => { const a = e.target.closest('[data-c]'); if (!a || !cmAt) return; cm.classList.remove('on'); ctxDo(a.dataset.c, cmAt.lat, cmAt.lng); };
+function ctxDo(c, lat, lng){ const a = { dataset: { c } };
+  if (c === 'pin') return pinDrop(lat, lng);
   if (a.dataset.c === 'nav') revAdr(lat, lng).then(r => guideTo(lat, lng, r.label));
   else if (a.dataset.c === 'share') revAdr(lat, lng).then(r => sharePt(r.label, '', lat, lng));
   else if (a.dataset.c === 'adr') revAdr(lat, lng).then(r => adrAsk(lat, lng, r.l1, r.l2, r.label));
   else if (a.dataset.c === 'parcel') queryParcel(lat, lng);
   else if (a.dataset.c === 'fav') addFav(lat, lng);
   else if (a.dataset.c === 'words') select(MM3.cellAt(lat, lng));
-  else if (a.dataset.c === 'xy') { const l = HAS_PROJ && inFranceBox(lat, lng) ? toL93(lat, lng) : null; copy(l ? `${l[0].toFixed(2)} ${l[1].toFixed(2)}` : `${lat.toFixed(6)}, ${lng.toFixed(6)}`); } };
+  else if (a.dataset.c === 'xy') { const l = HAS_PROJ && inFranceBox(lat, lng) ? toL93(lat, lng) : null; copy(l ? `${l[0].toFixed(2)} ${l[1].toFixed(2)}` : `${lat.toFixed(6)}, ${lng.toFixed(6)}`); } }
+/* ---------- 📍 pin posé à la main : partager, interroger, guider, enregistrer ---------- */
+let PIN = null;
+const PIN_IC = L.divIcon({ className: '', iconSize: [34, 46], iconAnchor: [17, 44], popupAnchor: [0, -40], html: '<div class="pin-ic"><svg viewBox="0 0 34 46"><path d="M17 44C17 44 3 27 3 16a14 14 0 0 1 28 0c0 11-14 28-14 28z" fill="#e53935" stroke="#14161b" stroke-width="2.2"/><circle cx="17" cy="16" r="5.5" fill="#fff" stroke="#14161b" stroke-width="1.6"/></svg></div>' });
+function pinDrop(lat, lng){ if (PIN) map.removeLayer(PIN); PIN = L.marker([lat, lng], { icon: PIN_IC, draggable: true, zIndexOffset: 800, pane: mkPane() }).addTo(map);
+  PIN.on('click', pinOpen).on('dragend', pinOpen); pinOpen(); }
+function pinOpen(){ if (!PIN) return; const { lat, lng } = PIN.getLatLng(), el = document.createElement('div'), I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  el.innerHTML = `<div class="pp-t"><b>📍 Pin</b></div><div class="vp-s pin-adr">Recherche de l'adresse…</div><div class="pp-w">///${esc(triw(lat, lng))}</div><div class="vp-s">${lat.toFixed(6)}, ${lng.toFixed(6)} · déplaçable au doigt</div>
+    <div class="pp-a pin-a"><button class="btn pri" data-p="nav" title="Guidage">${NAV_IC}Guidage</button>
+    <button class="btn" data-p="share" title="Partager">${I('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>')}</button>
+    <button class="btn" data-p="parcel" title="Interroger la parcelle">${I('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><circle cx="12" cy="11" r="2.5"/><path d="M14 13l2 2"/>')}</button>
+    <button class="btn" data-p="fav" title="Ajouter aux favoris">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}</button>
+    <button class="btn" data-p="adr" title="Enregistrer dans le carnet">${I('<path d="M6 3h12v18l-6-4-6 4z"/>')}</button>
+    <button class="btn" data-p="del" title="Retirer le pin">${I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>')}</button></div>`;
+  el.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const c = b.dataset.p; map.closePopup(); if (c === 'del') { map.removeLayer(PIN); PIN = null; return; } ctxDo(c, lat, lng); };
+  const pop = L.popup({ className: 'pp', offset: [0, -40], maxWidth: 300, minWidth: 250, autoPanPadding: [20, 90] }).setLatLng([lat, lng]).setContent(el).openOn(map);
+  revAdr(lat, lng).then(r => { el.querySelector('.pin-adr').textContent = r.label; if (pop.isOpen()) pop.update(); }); }
 /* ---------- dessin & mesures ---------- */
 const RT = 6371008.8, rad = d => d * Math.PI / 180;
 function geoDist(a, b){ const dφ = rad(b.lat - a.lat), dλ = rad(b.lng - a.lng), x = Math.sin(dφ / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dλ / 2) ** 2; return 2 * RT * Math.asin(Math.sqrt(x)); }
@@ -3343,7 +3364,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:17';
+const APP_VER = '01/12/2026 08:20';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
