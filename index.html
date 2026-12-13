@@ -881,7 +881,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 17:04</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 17:06</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -3522,7 +3522,7 @@ const fmAge = d => { if (!d) return ''; const h = (Date.now() - d) / 36e5; retur
 function staRender(){ STA.grp.clearLayers(); if (!S.ov.sta) return; const b = map.getBounds().pad(.1), k = carbSel();
   const vis = [...STA.items.values()].filter(x => b.contains([x.lat, x.lon])), ps = vis.map(x => x.pr[k] && x.pr[k].p).filter(Boolean).sort((a, b) => a - b);
   const lo = ps[Math.floor(ps.length / 3)] || 0, hi = ps[Math.floor(ps.length * 2 / 3)] || 9, min = ps[0];
-  vis.forEach(x => { const p = x.pr[k], cl = !p ? 'x' : p.p <= lo ? 'g' : p.p >= hi ? 'r' : '', txt = p ? fmP(p.p) + ' €' : '⛽';
+  vis.filter(x => x.pr[k]).forEach(x => { const p = x.pr[k], cl = !p ? 'x' : p.p <= lo ? 'g' : p.p >= hi ? 'r' : '', txt = p ? fmP(p.p) + ' €' : '⛽';
     L.marker([x.lat, x.lon], { pane: mkPane(), icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="sta-mk ${cl}${p && p.p === min ? ' best' : ''}">${txt}</div>` }) }).on('click', () => staOpen(x)).addTo(STA.grp); }); }
 function staPop(x){ const el = document.createElement('div'), k = carbSel();
   el.innerHTML = `<div class="pp-t"><b>Station ${esc(x.ville)}</b></div><div class="vp-s">${esc(x.adr)}${x.h24 ? ' · automate 24 h/24' : ''}</div>
@@ -3748,7 +3748,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 17:04';
+const APP_VER = '13/12/2026 17:06';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
