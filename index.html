@@ -879,12 +879,15 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:58</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 17:03</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="navopt" data-part="son"></div>
+    </div></details>
+    <details class="sgrp" data-sg="car"><summary>🚗 Ma voiture</summary><div class="sgb">
+    <div class="navopt" data-part="car"></div>
     </div></details>
     <details class="sgrp" data-sg="aff"><summary>🗺️ Affichage et position</summary><div class="sgb">
     <div class="row"><label>Afficher ma position (GPS)</label><button class="tg" id="sGeo"></button></div>
@@ -900,9 +903,6 @@ setTimeout(done,4700);
     </div></details>
     <details class="sgrp" data-sg="alert"><summary>🚨 Guidage et alertes</summary><div class="sgb">
     <div class="navopt" data-part="alert"></div>
-    </div></details>
-    <details class="sgrp" data-sg="rpm"><summary>⚙️ Compte-tours et conso</summary><div class="sgb">
-    <div class="navopt" data-part="rpm"></div>
     </div></details>
     <details class="sgrp" data-sg="grid"><summary>▦ Grillewords (adresses 3 mots)</summary><div class="sgb">
     <div class="row"><label>Couleur</label><input type="color" id="sGridColor"></div>
@@ -1092,7 +1092,7 @@ setTimeout(done,4700);
 </div></div>
 
 <input type="file" id="fileIn" accept=".mmap,.json" hidden>
-<div id="staSheet"><div class="sh"><span>⛽ Top 3 des stations autour</span><button class="ib x" id="staX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sb" id="staBody"></div></div>
+<div id="staSheet"><div class="sh"><span>⛽ Top 3 des stations</span><button class="ib x" id="staX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sb" id="staBody"></div></div>
 <div id="fuelBar" title="Consommation estimée (toucher : remettre la moyenne à zéro)"><span>⛽</span><b>–</b><span class="fu">L/100</span><i></i><button class="ib" id="fuelSta" title="Comparer les stations autour" style="width:26px;height:26px;margin:-4px -6px -4px 2px;font-size:13px">€</button></div>
 <div id="rpmBar" title="Compte-tours (micro, approximatif)"><div class="rb-seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>–</b><span>tr/min</span><em class="rb-g"></em><button class="rb-mic" id="rbMic" title="Couper / rallumer le micro du compte-tours"><svg class="on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg></button></div>
 <div id="spd" title="Ma vitesse"><b>–</b><span>km/h</span></div>
@@ -2578,8 +2578,10 @@ function renderStudio(){ const el = $('#studio'); if (!el) return; const h = hat
     <div class="st-grid">${HATS.map(x => `<button class="${x[0] === h[0] ? 'on' : ''}" data-hat="${x[0]}" title="${esc(x[1])}"><div class="momo">${momoHTML(x[0], false, false)}</div></button>`).join('')}</div>`; }
 
 let ML = null, v3 = null;
-const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true, rpm: false, cyl: '4', r100: '', gears: '5', carb: '', fillL: 40, fuel: false, fuelT: 'ess', mass: 850, fuelRef: '' };
+const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true, rpm: false, cyl: '4', r100: '', gears: '5', carb: '', fillL: 35, fuel: false, fuelT: 'ess', mass: 850, fuelRef: '' };
 S.nav = Object.assign({}, NAVDEF, S.nav || {});
+const CARB = [['gazole', 'Gazole'], ['e10', 'SP95-E10'], ['sp95', 'SP95'], ['sp98', 'SP98'], ['e85', 'E85'], ['gplc', 'GPL']];
+const carbSel = () => S.nav.carb || (S.nav.fuelT === 'dsl' ? 'gazole' : 'sp95');
 function navOptHTML(part){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-nav="${k}" data-v="${v}" class="${n[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bases = [['gps', 'Carte GPS (rues, bâtiments)'], ['current', 'Fond choisi dans Calques']].concat(Object.entries(BASES).map(([k, b]) => [k, b.name]));
   const P = {}; P.aff = `<div class="nrow"><label>Vue</label>${seg('view', [['3d', '3D inclinée'], ['2d', '2D dessus']])}</div>
@@ -2587,14 +2589,18 @@ function navOptHTML(part){ const n = S.nav, seg = (k, opts) => `<div class="seg 
     <div class="nrow"><label>Fond de carte</label><select data-nav="base">${bases.map(([k, t]) => `<option value="${k}"${n.base === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="row"><label>Relief (plus lourd)</label><button class="tg${n.relief ? ' on' : ''}" data-nav="relief"></button></div>
     <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>`;
-  P.rpm = `<div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
+  P.car = `<div class="nrow"><label>Carburant de ma voiture</label><div class="seg sm">${CARB.map(([c, t]) => `<button data-carb2="${c}" class="${carbSel() === c ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    <div class="row"><label>Plein habituel (taille du réservoir)</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="fillL" type="number" inputmode="numeric" min="5" max="120" step="1" value="${esc(String(n.fillL || 35))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> L</span></div>
+    <div class="row"><label>Trajet en cours : ${fuelStatTxt()}</label><button class="ib" data-fz="1" title="Remettre à zéro">↺</button></div>
+    <div class="lbl">Compte-tours</div>
+    <div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
     ${n.rpm ? `<div class="nrow"><label>Moteur (4 temps)</label>${seg('cyl', [['1', '1 cyl.'], ['2', '2 cyl.'], ['3', '3 cyl.'], ['4', '4 cyl.'], ['6', '6 cyl.']])}</div>
     <div class="nrow"><label>Boîte de vitesses</label>${seg('gears', [['4', '4 rapports'], ['5', '5 rapports'], ['6', '6 rapports']])}</div>
     <div class="row"><label>Régime à 100 km/h sur le dernier rapport (étalonnage, facultatif)</label><span style="display:flex;align-items:center;gap:6px"><input class="rpmR100" type="number" inputmode="numeric" min="1000" max="6000" step="50" placeholder="ex. 3100" value="${esc(String(n.r100 || ''))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> tr/min</span></div>
     ${rpmBase() ? `<div class="row"><label>Rapports appris en roulant : ${rpmLearnTxt()}</label><button class="ib" data-rl="reset" title="Oublier l'apprentissage">↺</button></div>` : ''}` : ''}
-    <div class="row"><label>Consommation estimée</label><button class="tg${n.fuel ? ' on' : ''}" data-nav="fuel"></button></div>
-    ${n.fuel ? `<div class="nrow"><label>Carburant</label>${seg('fuelT', [['ess', 'Essence'], ['dsl', 'Diesel']])}</div>
-    <div class="row"><label>Poids de la voiture à vide</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="mass" type="number" inputmode="numeric" min="400" max="3500" step="10" value="${esc(String(n.mass || 850))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> kg</span></div>
+    <div class="lbl">Consommation</div>
+    <div class="row"><label>Consommation estimée (pastille en haut)</label><button class="tg${n.fuel ? ' on' : ''}" data-nav="fuel"></button></div>
+    ${n.fuel ? `    <div class="row"><label>Poids de la voiture à vide</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="mass" type="number" inputmode="numeric" min="400" max="3500" step="10" value="${esc(String(n.mass || 850))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> kg</span></div>
     <div class="row"><label>Conso connue à 100 km/h stable (facultatif, pour ajuster)</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="fuelRef" type="number" inputmode="decimal" min="2" max="20" step="0.1" placeholder="ex. 5,8" value="${esc(String(n.fuelRef || ''))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> L/100</span></div>` : ''}
 `;
   P.alert = `<div class="row"><label>Alerte radar sonore (woop woop)</label><button class="tg${n.radSnd !== false ? ' on' : ''}" data-nav="radSnd"></button></div>
@@ -2603,7 +2609,7 @@ function navOptHTML(part){ const n = S.nav, seg = (k, opts) => `<div class="seg 
 `;
   P.alert += `<div class="row"><label>Effets si je dépasse la limite (bord, traits de vitesse, flammes)</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
     <div class="row"><label>Flash blanc et alerte 500 m avant un radar</label><button class="tg${n.radFlash ? ' on' : ''}" data-nav="radFlash"></button></div>`;
-  return part ? P[part] || '' : P.aff + P.rpm + P.alert + P.son; }
+  return part ? P[part] || '' : P.aff + P.car + P.alert + P.son; }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-rs]'); if (!b) return; if (b.dataset.rs === 'play') return woop();
   delete MVS.clips.radarSnd; try { await mvTx('readwrite', st => st.delete('radarSnd')); } catch(err){} renderNavOpt(); });
 document.addEventListener('change', async e => { if (!e.target.classList.contains('radSndF')) return; const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3e6) return toast('Son trop long : 3 Mo maximum');
@@ -2614,11 +2620,15 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-rl]')) re
 // sections repliables des paramètres : on se souvient de celles qui sont ouvertes
 document.querySelectorAll('details.sgrp').forEach(d => { try { if ((localStorage.getItem('momomap.sg') || 'perso').split(',').includes(d.dataset.sg)) d.open = true; } catch(e){}
   d.addEventListener('toggle', () => { try { localStorage.setItem('momomap.sg', [...document.querySelectorAll('details.sgrp[open]')].map(x => x.dataset.sg).join(',')); } catch(e){} }); });
+function fuelStatTxt(){ const t = S.nav.fuelTrip; if (!t || t.km < .3) return '<span style="color:var(--mut)">pas encore de données</span>'; const f = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  return `<b>${f(t.km)} km</b> · <b>${f(t.L / t.km * 100)} L/100</b> · ${f(t.L)} L estimés`; }
+document.addEventListener('click', e => { const c = e.target.closest('[data-carb2]'); if (c) { S.nav.carb = c.dataset.carb2; S.nav.fuelT = S.nav.carb === 'gazole' ? 'dsl' : 'ess'; saveSettings(); renderNavOpt(); if (S.ov.sta) staRender(); return; }
+  if (e.target.closest('[data-fz]')) { S.nav.fuelTrip = { L: 0, km: 0 }; saveSettings(); renderNavOpt(); if (typeof fuelShow === 'function') fuelShow(); } });
 function renderNavOpt(){ document.querySelectorAll('.navopt').forEach(el => el.innerHTML = navOptHTML(el.dataset.part)); }
 document.addEventListener('click', e => { const b = e.target.closest('.navopt [data-nav]'); if (!b || b.tagName === 'SELECT') return; const k = b.dataset.nav;
   S.nav[k] = b.classList.contains('tg') ? !S.nav[k] : b.dataset.v; saveSettings(); renderNavOpt(); applyNav(k); });
 document.addEventListener('change', e => { if (!e.target.classList.contains('fuelNum')) return; const k = e.target.dataset.k, v = +String(e.target.value).replace(',', '.');
-  S.nav[k] = k === 'mass' ? (v >= 400 && v <= 3500 ? Math.round(v) : 850) : (v >= 2 && v <= 20 ? v : ''); saveSettings(); });
+  S.nav[k] = k === 'mass' ? (v >= 400 && v <= 3500 ? Math.round(v) : 850) : k === 'fillL' ? (v >= 5 && v <= 120 ? Math.round(v) : 35) : (v >= 2 && v <= 20 ? v : ''); saveSettings(); });
 document.addEventListener('change', e => { if (!e.target.classList.contains('rpmR100')) return; const v = Math.round(+e.target.value); S.nav.r100 = v >= 1000 && v <= 6000 ? v : ''; S.nav.rl = null; saveSettings(); renderNavOpt(); RPM.hist = []; RPM.gear = null; });
 document.addEventListener('change', e => { const b = e.target.closest('.navopt select[data-nav]'); if (!b) return; S.nav.base = b.value; saveSettings(); applyNav('base'); });
 const navPitch = () => S.nav.view === '2d' ? 0 : 62;
@@ -3472,8 +3482,7 @@ map.on('moveend', () => { if (S.ov.bv_zones) zonLoad(); });
 if (S.ov.bv_zones) setTimeout(() => setZones(true), 0);
 /* ---------- ⛽ stations-service : prix officiels (prix-carburants.gouv.fr, données ouvertes, sans clé) ---------- */
 const STA = { grp: L.layerGroup(), cache: new Map(), items: new Map(), pop: null, gen: 0 };
-const CARB = [['gazole', 'Gazole'], ['e10', 'SP95-E10'], ['sp95', 'SP95'], ['sp98', 'SP98'], ['e85', 'E85'], ['gplc', 'GPL']];
-const carbSel = () => S.nav.carb || (S.nav.fuelT === 'dsl' ? 'gazole' : 'sp95');
+
 const STA_API = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records';
 function staParse(r){ const g = r.geom || {}, lat = g.lat != null ? g.lat : +r.latitude / 1e5, lon = g.lon != null ? g.lon : +r.longitude / 1e5; if (!isFinite(lat) || !isFinite(lon)) return null;
   const pr = {}; CARB.forEach(([k]) => { const v = r[k + '_prix']; if (v != null && +v > .3) pr[k] = { p: +v, t: r[k + '_maj'] ? new Date(r[k + '_maj']) : null }; });
@@ -3492,7 +3501,7 @@ function staRender(){ STA.grp.clearLayers(); if (!S.ov.sta) return; const b = ma
     L.marker([x.lat, x.lon], { pane: mkPane(), icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="sta-mk ${cl}${p && p.p === min ? ' best' : ''}">${txt}</div>` }) }).on('click', () => staOpen(x)).addTo(STA.grp); }); }
 function staPop(x){ const el = document.createElement('div'), k = carbSel();
   el.innerHTML = `<div class="pp-t"><b>Station ${esc(x.ville)}</b></div><div class="vp-s">${esc(x.adr)}${x.h24 ? ' · automate 24 h/24' : ''}</div>
-    <div style="margin:8px 0;display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;font:500 13px var(--ui)">${CARB.filter(([c]) => x.pr[c]).map(([c, n]) => `<span style="${c === k ? 'color:#3ddc84;font-weight:700' : ''}">${n}</span><b style="${c === k ? 'color:#3ddc84' : ''}">${fmP(x.pr[c].p)} €</b><span style="color:var(--mut);font-size:11px">${fmAge(x.pr[c].t)}</span>`).join('') || '<span style="color:var(--mut)">Aucun prix publié</span>'}</div>
+    <div style="margin:8px 0;display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;font:500 13px var(--ui)">${CARB.filter(([c]) => x.pr[c] && c === k).map(([c, n]) => `<span style="${c === k ? 'color:#3ddc84;font-weight:700' : ''}">${n}</span><b style="${c === k ? 'color:#3ddc84' : ''}">${fmP(x.pr[c].p)} €</b><span style="color:var(--mut);font-size:11px">${fmAge(x.pr[c].t)}</span>`).join('') || `<span style="color:var(--mut);grid-column:1/-1">Pas de ${CARB.find(c => c[0] === k)[1]} dans cette station</span>`}</div>
     <div class="pp-a"><button class="btn pri" data-a="nav">${NAV_IC}Guidage</button><button class="btn" data-a="cmp">Comparer autour</button></div>`;
   el.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; map.closePopup(); if (a.dataset.a === 'nav') guideTo(x.lat, x.lon, 'Station ' + x.ville); else staCompare({ lat: x.lat, lng: x.lon }); };
   return el; }
@@ -3505,45 +3514,58 @@ if (S.ov.sta) setTimeout(() => setSta(true), 0);
 /* comparatif : la moins chère, la plus proche, et la plus rentable une fois compté le carburant pour y aller (aller-retour) */
 function distRoute(x){ try { if (!rt || !rt.data || !rt.data.geom) return null; const c = rt.data.geom.type === 'LineString' ? rt.data.geom.coordinates : rt.data.geom.coordinates.flat(); let d = 1e9;
   for (let i = 0; i < c.length; i += Math.max(1, c.length / 600 | 0)) d = Math.min(d, map.distance([x.lat, x.lon], [c[i][1], c[i][0]])); return d; } catch(e){ return null; } }
-const STL = L.layerGroup(), ST_COL = ['#3ddc84', '#f2c94c', '#ff9f43'];
+const STL = L.layerGroup(), ST_COL = ['#f5c542', '#c9d1dc', '#cd7f32'], ST_MED = ['or', 'argent', 'bronze'];
 function staClear(){ STL.clearLayers(); map.removeLayer(STL); $('#staSheet').classList.remove('on'); $('#zSta').classList.remove('on'); }
-async function staRoad(a, x){ // itinéraire routier réel vers la station (OSRM), sinon null
+async function staRoad(a, x){ // itinéraire routier réel (OSRM), sinon null
   for (const [u] of RT_OSRM(true)) { try { const j = await jget(`${u}/${a.lng},${a.lat};${x.lon},${x.lat}?overview=simplified&geometries=geojson`, 7000);
     const r = j && j.routes && j.routes[0]; if (r) return { km: r.distance / 1000, min: r.duration / 60, line: r.geometry.coordinates.map(c => [c[1], c[0]]) }; } catch(e){} } return null; }
+// en guidage : point de l'itinéraire (devant moi) le plus proche d'une station
+function staRtNear(x, pts){ let b = null, bd = 1e12; pts.forEach(p => { const d = map.distance([x.lat, x.lon], p); if (d < bd) { bd = d; b = p; } }); return { p: b, d: bd }; }
 async function staCompare(at){ const sh = $('#staSheet'), body = $('#staBody'); sh.classList.add('on'); $('#zSta').classList.add('on');
+  const k = carbSel(), has = l => l.filter(x => x.pr[k]).length;
+  // guidage en cours : on cherche dans un couloir de 3 km autour des 60 prochains km de l'itinéraire
+  const rc = !at && rt && rt.data && rt.data.geom ? (rt.data.geom.type === 'LineString' ? rt.data.geom.coordinates : rt.data.geom.coordinates.flat()) : null;
+  if (rc && rc.length > 1) { const pts = [], me0 = GEO.last; let i0 = 0;
+    if (me0) { let bd = 1e12; rc.forEach((c, i) => { const d = map.distance([me0.lat, me0.lng], [c[1], c[0]]); if (d < bd) { bd = d; i0 = i; } }); }
+    let acc = 0, last = null; for (let i = i0; i < rc.length && acc < 60000; i++) { const q = [rc[i][1], rc[i][0]]; if (last) acc += map.distance(last, q); if (!last || map.distance(pts[pts.length - 1], q) > 350) pts.push(q); last = q; }
+    STA.mode = 'rt'; STA.rtPts = pts; STA.cmpFrom = GEO.last || { lat: pts[0][0], lng: pts[0][1] }; body.innerHTML = '<p class="hint">Recherche des stations le long de l\'itinéraire…</p>';
+    try { const ls = []; for (let i = 0; i < pts.length; i += 25) ls.push(staFetch(pts[i][0], pts[i][1], 8)); if (pts.length % 25 > 5) ls.push(staFetch(pts[pts.length - 1][0], pts[pts.length - 1][1], 8)); const all = new Map(); (await Promise.all(ls)).flat().forEach(x => all.set(x.id, x));
+      STA.cmpList = [...all.values()].filter(x => staRtNear(x, pts).d <= 3000); } catch(e){ body.innerHTML = '<p class="hint">Les prix des carburants ne répondent pas pour le moment. Réessaie dans un instant.</p>'; return; }
+    return staCmpRender(); }
   const me = at || (GEO.last && Date.now() - GEO.last.t < 120000 ? GEO.last : null), from = me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
-  STA.cmpFrom = from; STA.fromMap = !me; body.innerHTML = '<p class="hint">Recherche des stations dans 15 km…</p>';
-  let list; try { list = await staFetch(from.lat, from.lng, 15); } catch(e){ body.innerHTML = '<p class="hint">Les prix des carburants ne répondent pas pour le moment. Réessaie dans un instant.</p>'; return; }
-  STA.cmpList = list; staCmpRender(); }
-// classement 1 → 3 : prix du plein + carburant consommé pour l'aller-retour (distance par la route)
-async function staCmpRender(){ const list = STA.cmpList || [], body = $('#staBody'), k = carbSel(), from = STA.cmpFrom, fill = +S.nav.fillL || 40, gen = STA.cgen = (STA.cgen || 0) + 1;
-  const t = S.nav.fuelTrip, cons = t && t.km > 20 ? t.L / t.km * 100 : 6.5, cost = (p, km) => p * fill + km * 2 * cons / 100 * p;
-  const seg = `<div class="seg sm">${CARB.map(([c, n]) => `<button data-carb="${c}" class="${c === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-  let rows = list.filter(x => x.pr[k]).map(x => { const km = map.distance([from.lat, from.lng], [x.lat, x.lon]) / 1000 * 1.3; return { x, p: x.pr[k].p, km, tot: cost(x.pr[k].p, km) }; });
+  STA.mode = 'ar'; STA.cmpFrom = from; STA.fromMap = !me; body.innerHTML = '<p class="hint">Recherche des stations dans 10 km…</p>';
+  let list; try { list = await staFetch(from.lat, from.lng, 10); if (has(list) < 3) { body.innerHTML = '<p class="hint">Peu de stations : recherche élargie à 20 km…</p>'; list = await staFetch(from.lat, from.lng, 20); } }
+  catch(e){ body.innerHTML = '<p class="hint">Les prix des carburants ne répondent pas pour le moment. Réessaie dans un instant.</p>'; return; }
+  STA.cmpList = list.filter(x => map.distance([from.lat, from.lng], [x.lat, x.lon]) <= 20500); staCmpRender(); }
+/* classement par économie nette, par rapport à la station la plus proche :
+   (prix de la plus proche − prix) × plein  −  surcoût du détour (aller-retour, avec ta conso) */
+async function staCmpRender(){ const list = STA.cmpList || [], body = $('#staBody'), k = carbSel(), from = STA.cmpFrom, fill = +S.nav.fillL || 35, gen = STA.cgen = (STA.cgen || 0) + 1, rtm = STA.mode === 'rt';
+  const t = S.nav.fuelTrip, cons = t && t.km > 20 ? t.L / t.km * 100 : 6.5, cname = CARB.find(c => c[0] === k)[1];
   STL.clearLayers(); STL.addTo(map);
-  if (!rows.length) { body.innerHTML = seg + `<p class="hint">Aucune station ne publie de prix ${CARB.find(c => c[0] === k)[1]} dans 15 km.</p>`; return; }
-  rows.sort((a, b) => a.tot - b.tot); rows = rows.slice(0, 6);
-  body.innerHTML = seg + '<p class="hint">Calcul des trajets par la route…</p>';
-  await Promise.all(rows.map(async r => { const rd = await staRoad(from, r.x); if (rd) { r.rd = rd; r.km = rd.km; r.tot = cost(r.p, rd.km); } }));
-  if (gen !== STA.cgen) return; rows.sort((a, b) => a.tot - b.tot); const top = rows.slice(0, 3);
+  let rows = list.filter(x => x.pr[k]).map(x => { const n = rtm ? staRtNear(x, STA.rtPts) : null, o = rtm ? { lat: n.p[0], lng: n.p[1] } : from;
+    return { x, p: x.pr[k].p, o, km: map.distance([o.lat, o.lng], [x.lat, x.lon]) / 1000 * 1.3 }; });
+  if (!rows.length) { body.innerHTML = `<p class="hint">Aucune station ne publie de prix ${cname} ${rtm ? 'le long de ton itinéraire' : 'dans 20 km'}.</p>`; return; }
+  const detour = r => r.km * 2 * cons / 100 * r.p, tot = r => r.p * fill + detour(r);
+  rows.sort((a, b) => tot(a) - tot(b)); const near0 = [...rows].sort((a, b) => a.km - b.km)[0]; let cand = rows.slice(0, 6); if (!cand.includes(near0)) cand.push(near0);
+  body.innerHTML = '<p class="hint">Calcul des trajets par la route…</p>';
+  await Promise.all(cand.map(async r => { const rd = await staRoad(r.o, r.x); if (rd) { r.rd = rd; r.km = rd.km; } }));
+  if (gen !== STA.cgen) return;
+  const near = [...cand].sort((a, b) => a.km - b.km)[0]; cand.forEach(r => r.eco = tot(near) - tot(r)); cand.sort((a, b) => b.eco - a.eco); const top = cand.slice(0, 3);
   const fm2 = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), fk = n => n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n);
-  // les trois lignes, de la 3e à la 1re (la 1re dessus)
-  const pts = [[from.lat, from.lng]];
-  top.slice().reverse().forEach((r, ri) => { const i = top.length - 1 - ri, ln = r.rd ? r.rd.line : [[from.lat, from.lng], [r.x.lat, r.x.lon]];
+  const eTxt = r => r === near ? 'la plus proche' : r.eco >= .05 ? 'éco ' + fm2(r.eco) + ' €' : r.eco <= -.05 ? '+' + fm2(-r.eco) + ' € de plus' : '≈ pareil';
+  const pts = rtm ? [] : [[from.lat, from.lng]];
+  top.slice().reverse().forEach((r, ri) => { const i = top.length - 1 - ri, ln = r.rd ? r.rd.line : [[r.o.lat, r.o.lng], [r.x.lat, r.x.lon]];
     L.polyline(ln, { color: '#14161b', weight: i ? 7 : 9, opacity: .7, interactive: false }).addTo(STL);
     L.polyline(ln, { color: ST_COL[i], weight: i ? 4 : 6, opacity: .95, dashArray: r.rd ? null : '6 8', interactive: false }).addTo(STL);
-    L.marker([r.x.lat, r.x.lon], { pane: mkPane(), zIndexOffset: 2000 - i, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="sta-mk" style="background:${ST_COL[i]}"><b style="font-size:13px">${i + 1}</b> · ${fmP(r.p)} €</div>` }) }).on('click', () => staOpen(r.x)).addTo(STL);
-    pts.push([r.x.lat, r.x.lon]); });
-  map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], paddingBottomRight: [60, Math.round(innerHeight * .45)], maxZoom: 15 }); GEO.follow = false; updLocBtn();
-  const cheap = [...rows].sort((a, b) => a.p - b.p)[0], gain = top.length > 1 ? top[top.length - 1].tot - top[0].tot : 0;
-  body.innerHTML = seg + top.map((r, i) => `<div class="sta-row" data-sid="${r.x.id}"><div style="width:26px;height:26px;border-radius:50%;background:${ST_COL[i]};color:#111;display:grid;place-items:center;font:800 14px var(--ui);flex:none">${i + 1}</div><div class="p">${fmP(r.p)}</div><div class="t"><b>${esc(r.x.adr || 'Station')} — ${esc(r.x.ville)}</b><span>${fk(r.km)} km${r.rd ? ' · ' + Math.max(1, Math.round(r.rd.min)) + ' min' : ' (à vol d\'oiseau)'} · prix ${fmAge(r.x.pr[k].t)}</span></div><div class="e">${fm2(r.tot)} €<br><span style="color:var(--mut)">plein + trajet</span></div></div>`).join('')
-    + `<p class="hint" style="margin:8px 0 0">Classement sur un plein de ${fill} L, en comptant le carburant de l'aller-retour (${cons.toFixed(1).replace('.', ',')} L/100)${gain > .3 ? ` — la n°1 te fait gagner <b style="color:#3ddc84">${fm2(gain)} €</b> par rapport à la n°${top.length}` : ''}.${cheap && !top.includes(cheap) ? ` La moins chère au litre (${fmP(cheap.p)} €, ${esc(cheap.x.ville)}) est trop loin pour être rentable.` : ''}${STA.fromMap ? ' Recherche autour du centre de la carte (position GPS inconnue).' : ''}</p>
-    <div class="row" style="margin-top:6px"><label>Taille du plein</label><span style="display:flex;align-items:center;gap:6px"><input id="staFill" type="number" min="5" max="120" step="5" value="${fill}" style="width:70px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> L</span></div>`; }
+    L.marker([r.x.lat, r.x.lon], { pane: mkPane(), zIndexOffset: 2000 - i, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="sta-mk" style="background:${ST_COL[i]}"><b style="font-size:13px">${i + 1}</b> · ${fmP(r.p)} € · ${eTxt(r)}</div>` }) }).on('click', () => staOpen(r.x)).addTo(STL);
+    pts.push([r.x.lat, r.x.lon]); ln.forEach(q => pts.push(q)); });
+  map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], paddingBottomRight: [60, Math.round(innerHeight * .45)], maxZoom: 15 }); if (!g3.on) { GEO.follow = false; updLocBtn(); }
+  const where = rtm ? 'sur ton itinéraire (couloir de 3 km, 60 prochains km)' : STA.fromMap ? 'autour du centre de la carte (position GPS inconnue)' : 'autour de toi';
+  body.innerHTML = top.map((r, i) => `<div class="sta-row" data-sid="${r.x.id}"><div title="${ST_MED[i]}" style="width:26px;height:26px;border-radius:50%;background:${ST_COL[i]};color:#111;display:grid;place-items:center;font:800 14px var(--ui);flex:none">${i + 1}</div><div class="p">${fmP(r.p)}</div><div class="t"><b>${esc(r.x.adr || 'Station')} — ${esc(r.x.ville)}</b><span>${rtm ? 'à ' : ''}${fk(r.km)} km${rtm ? ' de la route' : ''}${r.rd ? ' · ' + Math.max(1, Math.round(r.rd.min)) + ' min' : ' (à vol d\'oiseau)'} · prix ${fmAge(r.x.pr[k].t)}</span></div><div class="e" style="color:${r.eco >= .05 ? '#3ddc84' : r.eco <= -.05 ? '#ff8a7a' : '#cfd3da'}">${eTxt(r)}<br><span style="color:var(--mut)">${r === near ? 'référence' : 'sur le plein'}</span></div></div>`).join('')
+    + `<p class="hint" style="margin:8px 0 0">${cname} · ${where}. Économie nette par rapport à la station la plus proche, pour un plein de ${fill} L, détour aller-retour déduit (${cons.toFixed(1).replace('.', ',')} L/100). Carburant et plein se règlent dans Paramètres › Ma voiture.</p>`; }
 $('#zSta').onclick = () => $('#zSta').classList.contains('on') ? staClear() : staCompare();
 if (S.ov.sta) $('#zSta').style.display = '';
-$('#staBody').addEventListener('click', e => { const c = e.target.closest('[data-carb]'); if (c) { S.nav.carb = c.dataset.carb; saveSettings(); staCmpRender(); if (S.ov.sta) staRender(); return; }
-  const r = e.target.closest('[data-sid]'); if (!r) return; const x = STA.items.get(r.dataset.sid); if (!x) return; staOpen(x); });
-$('#staBody').addEventListener('change', e => { if (e.target.id !== 'staFill') return; const v = +e.target.value; S.nav.fillL = v >= 5 && v <= 120 ? Math.round(v) : 40; saveSettings(); staCmpRender(); });
+$('#staBody').addEventListener('click', e => { const r = e.target.closest('[data-sid]'); if (!r) return; const x = STA.items.get(r.dataset.sid); if (!x) return; staOpen(x); });
 $('#staX').onclick = () => staClear();
 /* ---------- ⚔️ Quest : donjons à conquérir (lieux notables OSM/Wikipédia, sinon la mairie) ; commune conquise = brouillard levé ---------- */
 const DJ = { bord: L.layerGroup(), bordKey: '', tiles: new Map(), items: new Map(), dep: {}, depBusy: {}, ptDep: new Map(), com: new Map(), grp: L.layerGroup(), mk: new Map() };
@@ -3701,7 +3723,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 16:58';
+const APP_VER = '13/12/2026 17:03';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
