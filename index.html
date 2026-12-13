@@ -859,7 +859,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:38</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:46</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2528,7 +2528,7 @@ const MO_TORCH = `<svg class="mo-torch" viewBox="0 0 30 44"><defs><radialGradien
 const MO_FIRE = '<svg class="mo-fire" viewBox="0 0 40 34"><g transform="rotate(180 20 17)"><path class="f1" d="M20 0C25 7 33 9 32 19c-1 9-7 14-12 15C13 33 7 28 7 20 7 12 14 9 20 0Z" fill="#ff5a1f"/><path class="f2" d="M20 9c3 5 7 7 6 12-1 5-4 8-6 8s-6-3-6-8c0-5 4-7 6-12Z" fill="#ffc21a"/><path class="f3" d="M9 10c2 4 1 7-1 9M31 10c-2 4-1 7 1 9" stroke="#ff8a1f" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></svg>';
 const MO_BINDLE = '<svg class="mo-bindle" viewBox="0 0 40 56"><path d="M7 53 L29 9" stroke="#14161b" stroke-width="5.5" stroke-linecap="round"/><path d="M7 53 L29 9" stroke="#a0662f" stroke-width="3.4" stroke-linecap="round"/><path d="M10 47 l3-6M15 37 l2.5-5" stroke="#7a4a1f" stroke-width="1" stroke-linecap="round"/><path d="M27 12c-7 2-11 8-10 14 1 7 7 10 13 9 6-1 9-6 8-12-1-6-5-10-11-11z" fill="#d93a3a" stroke="#14161b" stroke-width="1.8"/><circle cx="23" cy="20" r="1.6" fill="#fff"/><circle cx="30" cy="17" r="1.6" fill="#fff"/><circle cx="27" cy="27" r="1.6" fill="#fff"/><circle cx="34" cy="24" r="1.6" fill="#fff"/><circle cx="21" cy="28" r="1.4" fill="#fff"/><path d="M28 12c-3-5-8-6-9-3 2 1 5 2 7 4M29 12c2-5 7-7 9-4-2 1-5 3-7 5" fill="#d93a3a" stroke="#14161b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="28.5" cy="12.3" r="2.3" fill="#c62f2f" stroke="#14161b" stroke-width="1.4"/></svg>';
 // Momo selon le mode : Quest = casque viking + torche ; Wanderer = son chapeau + baluchon
-const momoHTML = (id, torch, bindle) => { if (torch === undefined) { torch = S.mmode === 'quest'; bindle = !torch; }
+const momoHTML = (id, torch, bindle) => { if (torch === undefined) { torch = S.mmode === 'quest'; bindle = !torch && !(typeof g3 !== 'undefined' && g3.on); } // baluchon : vagabond seulement, jamais en guidage
   return `<div class="mo"><div class="mo-sh"></div>${MO_FIRE}<img class="mo-leg" alt="" src="${MO_LEG}"><div class="mo-body">${momoHead(torch ? 'viking' : id || S.hat)}<div class="mo-eyes"><i></i><i></i></div></div>${torch ? MO_TORCH : ''}${bindle ? MO_BINDLE : ''}</div>`; };
 function setHat(id){ S.hat = id; saveSettings(); renderStudio(); renderStOpen(); if (momoMk) momoMk.getElement().innerHTML = momoHTML(); }
 document.addEventListener('click', e => { const b = e.target.closest('#studio [data-hat]'); if (b) setHat(b.dataset.hat); });
@@ -2891,9 +2891,10 @@ const WL = {l:null};
 async function wakeOn(){ try { if ('wakeLock' in navigator && !WL.l && document.visibilityState === 'visible'){ WL.l = await navigator.wakeLock.request('screen'); WL.l.addEventListener('release', () => { WL.l = null; }); } } catch(e){} }
 function wakeOff(){ if (g3.on || GEO.follow) return; try { WL.l && WL.l.release(); } catch(e){} WL.l = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (g3.on || GEO.follow)) wakeOn(); });
+function momoRefresh(){ try { if (meDot) meDot.setIcon(meIcon()); if (momoMk) momoMk.getElement().innerHTML = momoHTML(); } catch(e){} }
 function startGuide(){ wakeOn();
   if (!rt.data) return toast('Calculez d\'abord un itinéraire');
-  LIM.v = null; LIM.at = null; renderLimit(); prepRoute(); set3DData(); loadRadarsRoute(); g3.on = true; g3.vAvg = null; g3.tunOn = null; loadTunnels(); g3.flashed = new Set(); g3.radT = 0; g3.on = true; g3.onRoute = false; g3.follow = true; g3.along = g3.target = 0; g3.brg = bearingAt(0);
+  LIM.v = null; LIM.at = null; renderLimit(); prepRoute(); set3DData(); loadRadarsRoute(); g3.on = true; momoRefresh(); g3.vAvg = null; g3.tunOn = null; loadTunnels(); g3.flashed = new Set(); g3.radT = 0; g3.on = true; g3.onRoute = false; g3.follow = true; g3.along = g3.target = 0; g3.brg = bearingAt(0);
   const a = pointAt(0); g3.pos = { ...a }; g3.tpos = null;
   $('#gBar').classList.add('on'); $('#gTop').classList.add('on'); gCenterUI(false); $('#gInfo').textContent = '';
   if (!momoMk) { const el = document.createElement('div'); el.className = 'momo'; el.innerHTML = momoHTML(); momoMk = new maplibregl.Marker({ element: el, opacity: '1', opacityWhenCovered: '1', anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' }); }
@@ -2987,7 +2988,7 @@ function updGuideUI(first){
     sayK(mvMan(s, dk), j < 2 ? `Dans ${fmtD(lim)}, ${s.t.charAt(0).toLowerCase() + s.t.slice(1)}` : s.t); } });
   if (left < 12 && !g3.spoken.arr) { g3.spoken.arr = 1; $('#gTxt').textContent = 'Vous êtes arrivé'; $('#gDist').textContent = ''; sayK('arrivee', 'Vous êtes arrivé à destination'); simStop(); }
 }
-function stopGuide(){ const was = g3.on; g3.on = false; overFx(false); tunUI(false); $('#torchFog').classList.remove('on'); qfog3D(null); wakeOff(); if (was) setTimeout(() => $('#rtClear').click(), 0); setTimeout(() => setSpeed(GEO.spd), 0); cancelAnimationFrame(g3.loop); simStop(); GEO.subs.delete(onFix); if (!S.geoOn) geoStop();
+function stopGuide(){ const was = g3.on; g3.on = false; momoRefresh(); overFx(false); tunUI(false); $('#torchFog').classList.remove('on'); qfog3D(null); wakeOff(); if (was) setTimeout(() => $('#rtClear').click(), 0); setTimeout(() => setSpeed(GEO.spd), 0); cancelAnimationFrame(g3.loop); simStop(); GEO.subs.delete(onFix); if (!S.geoOn) geoStop();
   if (momoMk) momoMk.remove(); if (window.speechSynthesis) speechSynthesis.cancel(); $('#gBar').classList.remove('on'); $('#gTop').classList.remove('on');
   if (v3 && v3.getSource('man')) { v3.getSource('man').setData({ type: 'FeatureCollection', features: [] }); v3.getSource('done').setData({ type: 'FeatureCollection', features: [] }); v3.easeTo({ freezeElevation: true, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); } }
 function simStop(){ g3.sim = false; $('#gBar').classList.remove('sim'); $('#gSim').classList.remove('on'); $('#gSim').title = 'Simulation'; const p = $('#gSim svg path'); if (p) p.setAttribute('d', 'M7 5l12 7-12 7z'); }
@@ -3517,7 +3518,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 16:38';
+const APP_VER = '13/12/2026 16:46';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
