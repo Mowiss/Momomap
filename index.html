@@ -859,7 +859,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:46</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:48</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2552,7 +2552,8 @@ function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">
     <div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
     ${n.rpm ? `<div class="nrow"><label>Moteur (4 temps)</label>${seg('cyl', [['1', '1 cyl.'], ['2', '2 cyl.'], ['3', '3 cyl.'], ['4', '4 cyl.'], ['6', '6 cyl.']])}</div>
     <div class="nrow"><label>Boîte de vitesses</label>${seg('gears', [['4', '4 rapports'], ['5', '5 rapports'], ['6', '6 rapports']])}</div>
-    <div class="row"><label>Régime à 100 km/h sur le dernier rapport (étalonnage, facultatif)</label><span style="display:flex;align-items:center;gap:6px"><input class="rpmR100" type="number" inputmode="numeric" min="1000" max="6000" step="50" placeholder="ex. 3300" value="${esc(String(n.r100 || ''))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> tr/min</span></div>` : ''}
+    <div class="row"><label>Régime à 100 km/h sur le dernier rapport (étalonnage, facultatif)</label><span style="display:flex;align-items:center;gap:6px"><input class="rpmR100" type="number" inputmode="numeric" min="1000" max="6000" step="50" placeholder="ex. 3100" value="${esc(String(n.r100 || ''))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> tr/min</span></div>
+    ${rpmBase() ? `<div class="row"><label>Rapports appris en roulant : ${rpmLearnTxt()}</label><button class="ib" data-rl="reset" title="Oublier l'apprentissage">↺</button></div>` : ''}` : ''}
     <div class="row"><label>Alerte radar sonore (woop woop)</label><button class="tg${n.radSnd !== false ? ' on' : ''}" data-nav="radSnd"></button></div>
     <div class="row"><label>Son de l'alerte : ${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<b>' + esc(MVS.sndName || 'mon fichier') + '</b>' : 'sirène intégrée'}</label><span style="display:flex;gap:6px">${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<button class="ib" data-rs="del" title="Revenir à la sirène intégrée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>' : ''}<button class="ib" data-rs="play" title="Écouter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><label class="ib" title="Importer mon son (mp3…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><input type="file" accept="audio/*" class="radSndF" hidden></label></span></div>
     <div class="row"><label>Effets si je dépasse la limite (bord, traits de vitesse, flammes)</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
@@ -2561,17 +2562,20 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   delete MVS.clips.radarSnd; try { await mvTx('readwrite', st => st.delete('radarSnd')); } catch(err){} renderNavOpt(); });
 document.addEventListener('change', async e => { if (!e.target.classList.contains('radSndF')) return; const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3e6) return toast('Son trop long : 3 Mo maximum');
   const bl = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' }); MVS.clips.radarSnd = bl; MVS.sndName = f.name; try { localStorage.setItem('momomap.radarSndName', f.name); await mvTx('readwrite', st => st.put(bl, 'radarSnd')); } catch(err){} renderNavOpt(); woop(); });
+function rpmLearnTxt(){ const l = S.nav.rl, b = rpmBase(); if (!l || !l.some(x => x && x.n >= 8)) return '<span style="color:var(--mut)">pas encore (roule à vitesse stable)</span>';
+  return b.map((v, i) => { const x = l[i], ok = x && x.n >= 8; return `<b style="${ok ? '' : 'color:var(--mut);font-weight:400'}">${i + 1}<sup>${i ? 'e' : 're'}</sup> ${Math.round((ok ? x.r : v) * 100).toLocaleString('fr-FR')}</b>`; }).join(' · ') + ' <span style="color:var(--mut)">tr/min à 100 km/h</span>'; }
+document.addEventListener('click', e => { if (!e.target.closest('[data-rl]')) return; S.nav.rl = null; saveSettings(); renderNavOpt(); toast('Apprentissage des rapports remis à zéro'); });
 function renderNavOpt(){ document.querySelectorAll('.navopt').forEach(el => el.innerHTML = navOptHTML()); }
 document.addEventListener('click', e => { const b = e.target.closest('.navopt [data-nav]'); if (!b || b.tagName === 'SELECT') return; const k = b.dataset.nav;
   S.nav[k] = b.classList.contains('tg') ? !S.nav[k] : b.dataset.v; saveSettings(); renderNavOpt(); applyNav(k); });
-document.addEventListener('change', e => { if (!e.target.classList.contains('rpmR100')) return; const v = Math.round(+e.target.value); S.nav.r100 = v >= 1000 && v <= 6000 ? v : ''; saveSettings(); RPM.hist = []; RPM.gear = null; });
+document.addEventListener('change', e => { if (!e.target.classList.contains('rpmR100')) return; const v = Math.round(+e.target.value); S.nav.r100 = v >= 1000 && v <= 6000 ? v : ''; S.nav.rl = null; saveSettings(); renderNavOpt(); RPM.hist = []; RPM.gear = null; });
 document.addEventListener('change', e => { const b = e.target.closest('.navopt select[data-nav]'); if (!b) return; S.nav.base = b.value; saveSettings(); applyNav('base'); });
 const navPitch = () => S.nav.view === '2d' ? 0 : 62;
 function navStyleKey(){ return S.nav.base === 'current' ? S.base : S.nav.base; }
 async function applyNav(k){
   if (k === 'overPulse' && !S.nav.overPulse) overFx(false);
   if (k === 'radSnd' && S.nav.radSnd) woop();
-  if (k === 'rpm') { S.nav.rpmMute = false; S.nav.rpm ? rpmStart() : rpmStop(); } if (k === 'cyl' || k === 'gears') { RPM.hist = []; RPM.gear = null; }
+  if (k === 'rpm') { S.nav.rpmMute = false; S.nav.rpm ? rpmStart() : rpmStop(); } if (k === 'cyl' || k === 'gears') { RPM.hist = []; RPM.gear = null; if (k === 'gears') { S.nav.rl = null; saveSettings(); } }
   if (k === 'voice') { g3.voice = S.nav.voice; $('#gVoice').classList.toggle('off', !g3.voice); if (!g3.voice && window.speechSynthesis) speechSynthesis.cancel(); }
   if (!v3 || !$('#v3d').classList.contains('on')) return;
   if (k === 'base' || k === undefined) { const key = navStyleKey(); if (key !== g3.curStyle) await setStyleKey(key); }
@@ -2810,10 +2814,20 @@ function fftMag(re){ const n = re.length, im = new Float32Array(n);
     for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const u = i + k, v = u + len / 2, xr = re[v] * cr - im[v] * ci, xi = re[v] * ci + im[v] * cr;
       re[v] = re[u] - xr; im[v] = im[u] - xi; re[u] += xr; im[u] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
   const m = new Float32Array(n / 2); for (let k = 0; k < n / 2; k++) m[k] = Math.hypot(re[k], im[k]); return m; }
-// régime déduit de la seule vitesse GPS (étalonnage + dernier rapport détecté)
-function rpmGpsGuess(){ const r100 = +S.nav.r100 || 0, GR = { 4: [3.6, 2.0, 1.36, 1], 5: [4.9, 2.7, 1.74, 1.28, 1], 6: [5.6, 3.2, 2.1, 1.55, 1.22, 1] }[S.nav.gears] || [4.9, 2.7, 1.74, 1.28, 1];
-  const kmh = GEO.spd != null && Date.now() - (GEO.spdT || 0) < 5000 ? GEO.spd * 3.6 : 0;
-  return r100 && kmh > 12 && RPM.gear ? r100 * kmh / 100 * GR[RPM.gear - 1] : null; }
+/* rapports de boîte : tr/min par km/h pour chaque rapport.
+   Base = étalonnage × écarts typiques ; puis apprentissage progressif (S.nav.rl) à chaque mesure fiable du micro */
+function rpmBase(){ const r100 = +S.nav.r100 || 0, GR = { 4: [3.6, 2.0, 1.36, 1], 5: [4.9, 2.7, 1.74, 1.28, 1], 6: [5.6, 3.2, 2.1, 1.55, 1.22, 1] }[S.nav.gears] || [4.9, 2.7, 1.74, 1.28, 1]; return r100 ? GR.map(g => r100 / 100 * g) : null; }
+function rpmRatios(){ const b = rpmBase(); if (!b) return null; const l = S.nav.rl; return b.map((v, i) => l && l[i] && l[i].n >= 8 ? l[i].r : v); }
+let rlSaveT = 0;
+function rpmLearn(g, ratio){ const b = rpmBase(); if (!b) return; const i = g - 1;
+  if (!S.nav.rl || S.nav.rl.length !== b.length) S.nav.rl = b.map(() => null);
+  const cur = S.nav.rl[i] || { r: b[i], n: 0 }, a = cur.n < 40 ? 1 / (cur.n + 2) : .02; // rapide au début, puis très lent
+  let r = cur.r + (ratio - cur.r) * a; r = Math.min(b[i] * 1.2, Math.max(b[i] * .8, r)); // jamais à plus de ±20 % de l'écart typique
+  S.nav.rl[i] = { r, n: Math.min(9999, cur.n + 1) };
+  if (Date.now() - rlSaveT > 10000) { rlSaveT = Date.now(); saveSettings(); } }
+// régime déduit de la seule vitesse GPS (rapports appris + dernier rapport détecté)
+function rpmGpsGuess(){ const R_ = rpmRatios(), kmh = GEO.spd != null && Date.now() - (GEO.spdT || 0) < 5000 ? GEO.spd * 3.6 : 0;
+  return R_ && kmh > 12 && RPM.gear ? R_[RPM.gear - 1] * kmh : null; }
 function rpmCalc(buf, sr){
   const D = Math.max(1, Math.round(sr / 4000)), fs = sr / D, n = Math.floor(buf.length / D), N = 8192, x = new Float32Array(N);
   let m = 0, e = 0; for (let i = 0; i < n; i++) { let a = 0; for (let j = 0; j < D; j++) a += buf[i * D + j]; x[i] = a / D; m += x[i]; } m /= n;
@@ -2836,14 +2850,19 @@ function rpmCalc(buf, sr){
   // vitesse GPS : en roulant, le régime est forcément entre ~17 tr/min par km/h (6e longue) et ~130 (1re)
   const cy = +S.nav.cyl || 4, kmh = GEO.spd != null && Date.now() - (GEO.spdT || 0) < 5000 ? GEO.spd * 3.6 : null;
   // étalonnage : régime à 100 km/h sur le dernier rapport → régime attendu pour chaque rapport à cette vitesse
-  const r100 = +S.nav.r100 || 0, GR = { 4: [3.6, 2.0, 1.36, 1], 5: [4.9, 2.7, 1.74, 1.28, 1], 6: [5.6, 3.2, 2.1, 1.55, 1.22, 1] }[S.nav.gears] || [4.9, 2.7, 1.74, 1.28, 1];
-  if (kmh != null && kmh > 12 && r100) {
-    const exp = GR.map(g => r100 * kmh / 100 * g), scAt = c => { const i = Math.round((c - f0) / df); return i >= 0 && i < sc.length ? sc[i] : -1e9; };
+  const RT = rpmRatios();
+  if (kmh != null && kmh > 12 && RT) {
+    const exp = RT.map(r => r * kmh), scAt = c => { const i = Math.round((c - f0) / df); return i >= 0 && i < sc.length ? sc[i] : -1e9; };
     const all = []; pk.filter(i => sc[i] >= best - 5).forEach(i => [.5, 1, 1.5, 2, 3].forEach(k => all.push(fr[i] * k)));
     let bestC = null; all.forEach(c => { const r = c * 120 / cy; exp.forEach((e, g) => { const err = Math.abs(r / e - 1); if (err > .13 || r > 8000) return;
       // score micro − pénalité d'écart − bonus si même rapport qu'avant
-      const v = scAt(c) - err * 15 + (RPM.gear === g + 1 ? 1.5 : 0) - (c < f * .92 ? 5 : c > f * 1.08 ? 2.5 : 0); if (!bestC || v > bestC.v) bestC = { v, r, g: g + 1 }; }); });
-    if (bestC) { RPM.gear = bestC.g; return rpmPush(bestC.r); }
+      const v = scAt(c) - err * 15 + (RPM.gear === g + 1 ? 1.5 : 0) - (c < f * .92 ? 5 : c > f * 1.08 ? 2.5 : 0); if (!bestC || v > bestC.v) bestC = { v, r, g: g + 1, sure: Math.abs(c / f - 1) < .05 && scAt(c) >= best - 1 }; }); });
+    if (bestC) { RPM.gear = bestC.g;
+      // apprentissage : seulement si le micro est net, la vitesse stable (> 25 km/h) et le même rapport depuis un moment
+      RPM.same = RPM.lastG === bestC.g ? (RPM.same || 0) + 1 : 0; RPM.lastG = bestC.g;
+      const acc = Math.abs(kmh - (RPM.lastK || kmh)); RPM.lastK = kmh;
+      if (bestC.sure && kmh > 25 && acc < 1.5 && RPM.same >= 6) rpmLearn(bestC.g, bestC.r / kmh);
+      return rpmPush(bestC.r); }
     // le micro n'entend rien d'exploitable : estimation GPS pure sur le dernier rapport connu
     if (RPM.gear) return rpmPush(exp[RPM.gear - 1]);
     return rpmPush(null); }
@@ -3518,7 +3537,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 16:46';
+const APP_VER = '13/12/2026 16:48';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
