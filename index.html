@@ -148,6 +148,8 @@ svg{display:block}
 .sta-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line2);cursor:pointer}
 .sta-row .p{font:700 16px var(--ui);min-width:58px}.sta-row .t{flex:1;min-width:0}.sta-row .t b{display:block;font:600 13px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sta-row .t span{font:500 11px var(--ui);color:var(--mut)}.sta-row .e{font:600 11px var(--ui);text-align:right;color:#cfd3da}
+body.night .leaflet-tile-pane,body.night #v3map canvas{filter:brightness(.55) contrast(1.12) saturate(.75)}
+body.night.nplan .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) brightness(.85) contrast(.95) saturate(.6)}
 .sgrp{border:1px solid var(--line2);border-radius:12px;margin:0 0 8px;background:rgba(255,255,255,.02)}
 .sgrp>summary{list-style:none;cursor:pointer;padding:12px 14px;font:700 14px var(--ui);color:#fff;display:flex;align-items:center;justify-content:space-between;user-select:none}
 .sgrp>summary::-webkit-details-marker{display:none}.sgrp>summary::after{content:'›';font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}
@@ -879,7 +881,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 17:03</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 17:04</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1228,7 +1230,7 @@ const BASES = {
 };
 const map = L.map('map', { zoomControl:false, maxZoom:25, minZoom:0, worldCopyJump:true }).setView([44.5594, 6.0786], 18);
 let baseLayer = null, cadLayer = null;
-function setBase(k){ if (!BASES[k]) k = 'osm'; if (baseLayer) map.removeLayer(baseLayer);
+function setBase(k){ setTimeout(() => typeof nightApply === 'function' && nightApply(), 0); if (!BASES[k]) k = 'osm'; if (baseLayer) map.removeLayer(baseLayer);
   baseLayer = BASES[k].l(); let ok = 0, bad = 0;
   baseLayer.on('tileload', () => ok++).on('tileerror', () => { bad++; if (bad === 8 && ok === 0) toast(`Le fond « ${BASES[k].name} » ne répond pas : essayez un autre fond`); });
   baseLayer.addTo(map); baseLayer.bringToBack(); S.base = k; saveSettings(); renderBases(); }
@@ -2578,7 +2580,7 @@ function renderStudio(){ const el = $('#studio'); if (!el) return; const h = hat
     <div class="st-grid">${HATS.map(x => `<button class="${x[0] === h[0] ? 'on' : ''}" data-hat="${x[0]}" title="${esc(x[1])}"><div class="momo">${momoHTML(x[0], false, false)}</div></button>`).join('')}</div>`; }
 
 let ML = null, v3 = null;
-const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true, rpm: false, cyl: '4', r100: '', gears: '5', carb: '', fillL: 35, fuel: false, fuelT: 'ess', mass: 850, fuelRef: '' };
+const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true, rpm: false, cyl: '4', r100: '', gears: '5', carb: '', fillL: 35, ctD: '', revD: '', coll: false, night: 'auto', fuel: false, fuelT: 'ess', mass: 850, fuelRef: '' };
 S.nav = Object.assign({}, NAVDEF, S.nav || {});
 const CARB = [['gazole', 'Gazole'], ['e10', 'SP95-E10'], ['sp95', 'SP95'], ['sp98', 'SP98'], ['e85', 'E85'], ['gplc', 'GPL']];
 const carbSel = () => S.nav.carb || (S.nav.fuelT === 'dsl' ? 'gazole' : 'sp95');
@@ -2588,10 +2590,15 @@ function navOptHTML(part){ const n = S.nav, seg = (k, opts) => `<div class="seg 
     <div class="nrow"><label>Orientation</label>${seg('orient', [['heading', 'Sens de la marche'], ['north', 'Nord en haut']])}</div>
     <div class="nrow"><label>Fond de carte</label><select data-nav="base">${bases.map(([k, t]) => `<option value="${k}"${n.base === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="row"><label>Relief (plus lourd)</label><button class="tg${n.relief ? ' on' : ''}" data-nav="relief"></button></div>
-    <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>`;
+    <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>
+    <div class="nrow"><label>Mode nuit (carte assombrie)</label>${seg('night', [['auto', 'Auto (soleil)'], ['on', 'Toujours'], ['off', 'Jamais']])}</div>`;
   P.car = `<div class="nrow"><label>Carburant de ma voiture</label><div class="seg sm">${CARB.map(([c, t]) => `<button data-carb2="${c}" class="${carbSel() === c ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="row"><label>Plein habituel (taille du réservoir)</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="fillL" type="number" inputmode="numeric" min="5" max="120" step="1" value="${esc(String(n.fillL || 35))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> L</span></div>
     <div class="row"><label>Trajet en cours : ${fuelStatTxt()}</label><button class="ib" data-fz="1" title="Remettre à zéro">↺</button></div>
+    <div class="lbl">Entretien</div>
+    <div class="row"><label>Dernier contrôle technique<br>${carDue(n.ctD, n.coll ? 5 : 2)}</label><input class="carDate" data-k="ctD" type="date" value="${esc(n.ctD || '')}" style="background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui);color-scheme:dark"></div>
+    <div class="row"><label>Véhicule de collection (CT tous les 5 ans au lieu de 2)</label><button class="tg${n.coll ? ' on' : ''}" data-nav="coll"></button></div>
+    <div class="row"><label>Dernière révision<br>${carDue(n.revD, 1)}</label><input class="carDate" data-k="revD" type="date" value="${esc(n.revD || '')}" style="background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui);color-scheme:dark"></div>
     <div class="lbl">Compte-tours</div>
     <div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
     ${n.rpm ? `<div class="nrow"><label>Moteur (4 temps)</label>${seg('cyl', [['1', '1 cyl.'], ['2', '2 cyl.'], ['3', '3 cyl.'], ['4', '4 cyl.'], ['6', '6 cyl.']])}</div>
@@ -2620,6 +2627,12 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-rl]')) re
 // sections repliables des paramètres : on se souvient de celles qui sont ouvertes
 document.querySelectorAll('details.sgrp').forEach(d => { try { if ((localStorage.getItem('momomap.sg') || 'perso').split(',').includes(d.dataset.sg)) d.open = true; } catch(e){}
   d.addEventListener('toggle', () => { try { localStorage.setItem('momomap.sg', [...document.querySelectorAll('details.sgrp[open]')].map(x => x.dataset.sg).join(',')); } catch(e){} }); });
+// décompte jusqu'à la prochaine échéance (pas de rappel : juste l'info quand on ouvre Ma voiture)
+function carDue(d, years){ if (!d) return '<span style="color:var(--mut);font-size:12px">date non renseignée</span>'; const a = new Date(d + 'T12:00:00'); if (isNaN(a)) return '';
+  const nx = new Date(a); nx.setFullYear(nx.getFullYear() + years); const j = Math.round((nx - new Date()) / 864e5), dt = nx.toLocaleDateString('fr-FR');
+  const c = j < 0 ? '#ff6b6b' : j <= 60 ? '#ff9f43' : '#3ddc84', t = j < 0 ? `en retard de ${-j} jour${-j > 1 ? 's' : ''}` : j === 0 ? 'c\'est aujourd\'hui' : `dans ${j} jour${j > 1 ? 's' : ''}`;
+  return `<b style="color:${c};font-size:12px">Prochain : ${t}</b> <span style="color:var(--mut);font-size:12px">(${dt})</span>`; }
+document.addEventListener('change', e => { if (!e.target.classList.contains('carDate')) return; S.nav[e.target.dataset.k] = e.target.value || ''; saveSettings(); renderNavOpt(); });
 function fuelStatTxt(){ const t = S.nav.fuelTrip; if (!t || t.km < .3) return '<span style="color:var(--mut)">pas encore de données</span>'; const f = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
   return `<b>${f(t.km)} km</b> · <b>${f(t.L / t.km * 100)} L/100</b> · ${f(t.L)} L estimés`; }
 document.addEventListener('click', e => { const c = e.target.closest('[data-carb2]'); if (c) { S.nav.carb = c.dataset.carb2; S.nav.fuelT = S.nav.carb === 'gazole' ? 'dsl' : 'ess'; saveSettings(); renderNavOpt(); if (S.ov.sta) staRender(); return; }
@@ -2636,7 +2649,7 @@ function navStyleKey(){ return S.nav.base === 'current' ? S.base : S.nav.base; }
 async function applyNav(k){
   if (k === 'overPulse' && !S.nav.overPulse) overFx(false);
   if (k === 'radSnd' && S.nav.radSnd) woop();
-  if (k === 'rpm') { S.nav.rpmMute = false; S.nav.rpm ? rpmStart() : rpmStop(); } if (k === 'fuel') fuelOn(); if (k === 'cyl' || k === 'gears') { RPM.hist = []; RPM.gear = null; if (k === 'gears') { S.nav.rl = null; saveSettings(); } }
+  if (k === 'rpm') { S.nav.rpmMute = false; S.nav.rpm ? rpmStart() : rpmStop(); } if (k === 'fuel') fuelOn(); if (k === 'night') nightApply(); if (k === 'cyl' || k === 'gears') { RPM.hist = []; RPM.gear = null; if (k === 'gears') { S.nav.rl = null; saveSettings(); } }
   if (k === 'voice') { g3.voice = S.nav.voice; $('#gVoice').classList.toggle('off', !g3.voice); if (!g3.voice && window.speechSynthesis) speechSynthesis.cancel(); }
   if (!v3 || !$('#v3d').classList.contains('on')) return;
   if (k === 'base' || k === undefined) { const key = navStyleKey(); if (key !== g3.curStyle) await setStyleKey(key); }
@@ -2992,6 +3005,18 @@ function fuelShow(){ const el = $('#fuelBar'), on = !!S.nav.fuel; el.classList.t
 $('#fuelSta').onclick = e => { e.stopPropagation(); staCompare(); };
 $('#fuelBar').onclick = () => { S.nav.fuelTrip = { L: 0, km: 0 }; saveSettings(); fuelShow(); toast('Moyenne de consommation remise à zéro'); };
 if (S.nav.fuel) setTimeout(fuelOn, 500);
+/* ---------- 🌙 mode nuit : carte assombrie du coucher au lever du soleil (calcul astronomique, position GPS ou carte) ---------- */
+function sunTimes(lat, lon, date){ const rd = Math.PI / 180, J = date.valueOf() / 864e5 - .5 + 2440588 - 2451545;
+  const Js = Math.round(J - .0009 + (-lon) / 360), Ma = (357.5291 + .98560028 * (Js + .0009 - (-lon) / 360)) % 360, M = Ma * rd;
+  const C = 1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + .0003 * Math.sin(3 * M), lam = ((Ma + C + 180 + 102.9372) % 360) * rd;
+  const Jt = 2451545 + .0009 + (-lon) / 360 + Js + .0053 * Math.sin(M) - .0069 * Math.sin(2 * lam), dec = Math.asin(Math.sin(lam) * Math.sin(23.44 * rd));
+  const cw = (Math.sin(-.833 * rd) - Math.sin(lat * rd) * Math.sin(dec)) / (Math.cos(lat * rd) * Math.cos(dec)); if (cw > 1) return null; if (cw < -1) return { rise: 0, set: 0, polar: 'day' };
+  const w = Math.acos(cw) / rd / 360, toD = j => new Date((j + .5 - 2440588) * 864e5); return { rise: toD(Jt - w), set: toD(Jt + w) }; }
+function isNight(){ const p = GEO.last || (typeof map !== 'undefined' && map.getCenter()) || { lat: 44.56, lng: 6.08 }, now = new Date(), t = sunTimes(p.lat, p.lng != null ? p.lng : p.lon, now);
+  if (!t) return true; if (t.polar) return false; return now < t.rise || now > t.set; }
+function nightApply(){ const m = S.nav.night || 'auto', on = m === 'on' || (m === 'auto' && isNight()); document.body.classList.toggle('night', on);
+  const sat = /photo|satellite/i.test((typeof BASES !== 'undefined' && BASES[S.base] && BASES[S.base].name) || ''); document.body.classList.toggle('nplan', on && !sat); }
+setInterval(nightApply, 60000); setTimeout(nightApply, 800);
 /* sirène « woop woop » synthétisée (codée en dur, aucun fichier) */
 let AC0 = null;
 function woop(){ if (typeof MVS !== 'undefined' && MVS.clips.radarSnd && mvPlay('radarSnd')) return; try { AC0 = AC0 || new (window.AudioContext || window.webkitAudioContext)(); if (AC0.state === 'suspended') AC0.resume(); const t0 = AC0.currentTime + .02, out = AC0.createGain(); out.gain.value = .55; out.connect(AC0.destination);
@@ -3723,7 +3748,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 17:03';
+const APP_VER = '13/12/2026 17:04';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
