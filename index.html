@@ -134,6 +134,10 @@ svg{display:block}
 .dh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600}
 .dh .x{width:28px;height:28px}
 .db{padding:10px 14px;overflow:auto}
+.sgrp{border:1px solid var(--line2);border-radius:12px;margin:0 0 8px;background:rgba(255,255,255,.02)}
+.sgrp>summary{list-style:none;cursor:pointer;padding:12px 14px;font:700 14px var(--ui);color:#fff;display:flex;align-items:center;justify-content:space-between;user-select:none}
+.sgrp>summary::-webkit-details-marker{display:none}.sgrp>summary::after{content:'›';font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}
+.sgrp[open]>summary::after{transform:rotate(90deg)}.sgrp>.sgb{padding:0 12px 10px}.sgrp>.sgb>.lbl:first-child{margin-top:2px}
 .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin:12px 0 6px}
 .lbl:first-child{margin-top:2px}
 .opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
@@ -861,28 +865,41 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:50</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:51</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
+    <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="lbl">Guidage GPS</div>
-    <div class="navopt"></div>
-    <div class="lbl">Ma position</div>
+    <div class="navopt" data-part="son"></div>
+    </div></details>
+    <details class="sgrp" data-sg="aff"><summary>🗺️ Affichage et position</summary><div class="sgb">
     <div class="row"><label>Afficher ma position (GPS)</label><button class="tg" id="sGeo"></button></div>
     <div class="row"><label>Haute précision</label><button class="tg" id="sGeoHigh"></button></div>
     <div class="row"><label>Affichage 3D (carte inclinée, relief)</label><button class="tg" id="sDisp3d"></button></div>
     <div class="row"><label>Afficher ma vitesse</label><button class="tg" id="sSpd"></button></div>
     <p class="hint">La position est mise à jour en continu, dès que l'appareil en fournit une nouvelle. La haute précision utilise la puce GPS (plus précis, consomme plus de batterie).</p>
-    <div class="lbl">Coordonnées</div>
+    <div class="lbl">Carte de guidage</div>
+    <div class="navopt" data-part="aff"></div>
+    <div class="lbl">Carte</div>
     <div class="row"><label>Afficher Lambert 93</label><button class="tg" id="sL93"></button></div>
-    <div class="lbl">Grillewords</div>
+    <div class="row"><label>Centrer la carte au clic</label><button class="tg" id="sFly"></button></div>
+    </div></details>
+    <details class="sgrp" data-sg="alert"><summary>🚨 Guidage et alertes</summary><div class="sgb">
+    <div class="navopt" data-part="alert"></div>
+    </div></details>
+    <details class="sgrp" data-sg="rpm"><summary>⚙️ Compte-tours et conso</summary><div class="sgb">
+    <div class="navopt" data-part="rpm"></div>
+    </div></details>
+    <details class="sgrp" data-sg="grid"><summary>▦ Grillewords (adresses 3 mots)</summary><div class="sgb">
     <div class="row"><label>Couleur</label><input type="color" id="sGridColor"></div>
     <div class="row"><label>Opacité</label><input type="range" id="sGridOp" min="0.1" max="1" step="0.05"></div>
     <div class="row"><label>Taille mini d'un carré</label><select id="sGridMin"><option value="4">4 px</option><option value="6">6 px</option><option value="10">10 px</option><option value="16">16 px</option></select></div>
     <div class="row"><label>Couleur de sélection</label><input type="color" id="sSelColor"></div>
-    <div class="row"><label>Centrer la carte au clic</label><button class="tg" id="sFly"></button></div>
+    </div></details>
+    <details class="sgrp" data-sg="data"><summary>💾 Données</summary><div class="sgb">
     <p class="hint" id="dicoInfo"></p>
     <button class="btn" id="sReset" style="width:100%;margin-top:8px">Réinitialiser les paramètres</button>
+    </div></details>
 
   </div>
 </div>
@@ -2545,14 +2562,14 @@ function renderStudio(){ const el = $('#studio'); if (!el) return; const h = hat
 let ML = null, v3 = null;
 const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true, rpm: false, cyl: '4', r100: '', gears: '5', fuel: false, fuelT: 'ess', mass: 850, fuelRef: '' };
 S.nav = Object.assign({}, NAVDEF, S.nav || {});
-function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-nav="${k}" data-v="${v}" class="${n[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+function navOptHTML(part){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-nav="${k}" data-v="${v}" class="${n[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bases = [['gps', 'Carte GPS (rues, bâtiments)'], ['current', 'Fond choisi dans Calques']].concat(Object.entries(BASES).map(([k, b]) => [k, b.name]));
-  return `<div class="nrow"><label>Vue</label>${seg('view', [['3d', '3D inclinée'], ['2d', '2D dessus']])}</div>
+  const P = {}; P.aff = `<div class="nrow"><label>Vue</label>${seg('view', [['3d', '3D inclinée'], ['2d', '2D dessus']])}</div>
     <div class="nrow"><label>Orientation</label>${seg('orient', [['heading', 'Sens de la marche'], ['north', 'Nord en haut']])}</div>
     <div class="nrow"><label>Fond de carte</label><select data-nav="base">${bases.map(([k, t]) => `<option value="${k}"${n.base === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="row"><label>Relief (plus lourd)</label><button class="tg${n.relief ? ' on' : ''}" data-nav="relief"></button></div>
-    <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>
-    <div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
+    <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>`;
+  P.rpm = `<div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
     ${n.rpm ? `<div class="nrow"><label>Moteur (4 temps)</label>${seg('cyl', [['1', '1 cyl.'], ['2', '2 cyl.'], ['3', '3 cyl.'], ['4', '4 cyl.'], ['6', '6 cyl.']])}</div>
     <div class="nrow"><label>Boîte de vitesses</label>${seg('gears', [['4', '4 rapports'], ['5', '5 rapports'], ['6', '6 rapports']])}</div>
     <div class="row"><label>Régime à 100 km/h sur le dernier rapport (étalonnage, facultatif)</label><span style="display:flex;align-items:center;gap:6px"><input class="rpmR100" type="number" inputmode="numeric" min="1000" max="6000" step="50" placeholder="ex. 3100" value="${esc(String(n.r100 || ''))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> tr/min</span></div>
@@ -2561,10 +2578,14 @@ function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">
     ${n.fuel ? `<div class="nrow"><label>Carburant</label>${seg('fuelT', [['ess', 'Essence'], ['dsl', 'Diesel']])}</div>
     <div class="row"><label>Poids de la voiture à vide</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="mass" type="number" inputmode="numeric" min="400" max="3500" step="10" value="${esc(String(n.mass || 850))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> kg</span></div>
     <div class="row"><label>Conso connue à 100 km/h stable (facultatif, pour ajuster)</label><span style="display:flex;align-items:center;gap:6px"><input class="fuelNum" data-k="fuelRef" type="number" inputmode="decimal" min="2" max="20" step="0.1" placeholder="ex. 5,8" value="${esc(String(n.fuelRef || ''))}" style="width:86px;background:#1b1e24;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:600 14px var(--ui)"> L/100</span></div>` : ''}
-    <div class="row"><label>Alerte radar sonore (woop woop)</label><button class="tg${n.radSnd !== false ? ' on' : ''}" data-nav="radSnd"></button></div>
-    <div class="row"><label>Son de l'alerte : ${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<b>' + esc(MVS.sndName || 'mon fichier') + '</b>' : 'sirène intégrée'}</label><span style="display:flex;gap:6px">${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<button class="ib" data-rs="del" title="Revenir à la sirène intégrée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>' : ''}<button class="ib" data-rs="play" title="Écouter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><label class="ib" title="Importer mon son (mp3…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><input type="file" accept="audio/*" class="radSndF" hidden></label></span></div>
-    <div class="row"><label>Effets si je dépasse la limite (bord, traits de vitesse, flammes)</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
-    <div class="row"><label>Flash blanc et alerte 500 m avant un radar</label><button class="tg${n.radFlash ? ' on' : ''}" data-nav="radFlash"></button></div>`; }
+`;
+  P.alert = `<div class="row"><label>Alerte radar sonore (woop woop)</label><button class="tg${n.radSnd !== false ? ' on' : ''}" data-nav="radSnd"></button></div>
+`;
+  P.son = `<div class="row"><label>Son de l'alerte radar : ${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<b>' + esc(MVS.sndName || 'mon fichier') + '</b>' : 'sirène intégrée'}</label><span style="display:flex;gap:6px">${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<button class="ib" data-rs="del" title="Revenir à la sirène intégrée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>' : ''}<button class="ib" data-rs="play" title="Écouter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><label class="ib" title="Importer mon son (mp3…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><input type="file" accept="audio/*" class="radSndF" hidden></label></span></div>
+`;
+  P.alert += `<div class="row"><label>Effets si je dépasse la limite (bord, traits de vitesse, flammes)</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
+    <div class="row"><label>Flash blanc et alerte 500 m avant un radar</label><button class="tg${n.radFlash ? ' on' : ''}" data-nav="radFlash"></button></div>`;
+  return part ? P[part] || '' : P.aff + P.rpm + P.alert + P.son; }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-rs]'); if (!b) return; if (b.dataset.rs === 'play') return woop();
   delete MVS.clips.radarSnd; try { await mvTx('readwrite', st => st.delete('radarSnd')); } catch(err){} renderNavOpt(); });
 document.addEventListener('change', async e => { if (!e.target.classList.contains('radSndF')) return; const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 3e6) return toast('Son trop long : 3 Mo maximum');
@@ -2572,7 +2593,10 @@ document.addEventListener('change', async e => { if (!e.target.classList.contain
 function rpmLearnTxt(){ const l = S.nav.rl, b = rpmBase(); if (!l || !l.some(x => x && x.n >= 8)) return '<span style="color:var(--mut)">pas encore (roule à vitesse stable)</span>';
   return b.map((v, i) => { const x = l[i], ok = x && x.n >= 8; return `<b style="${ok ? '' : 'color:var(--mut);font-weight:400'}">${i + 1}<sup>${i ? 'e' : 're'}</sup> ${Math.round((ok ? x.r : v) * 100).toLocaleString('fr-FR')}</b>`; }).join(' · ') + ' <span style="color:var(--mut)">tr/min à 100 km/h</span>'; }
 document.addEventListener('click', e => { if (!e.target.closest('[data-rl]')) return; S.nav.rl = null; saveSettings(); renderNavOpt(); toast('Apprentissage des rapports remis à zéro'); });
-function renderNavOpt(){ document.querySelectorAll('.navopt').forEach(el => el.innerHTML = navOptHTML()); }
+// sections repliables des paramètres : on se souvient de celles qui sont ouvertes
+document.querySelectorAll('details.sgrp').forEach(d => { try { if ((localStorage.getItem('momomap.sg') || 'perso').split(',').includes(d.dataset.sg)) d.open = true; } catch(e){}
+  d.addEventListener('toggle', () => { try { localStorage.setItem('momomap.sg', [...document.querySelectorAll('details.sgrp[open]')].map(x => x.dataset.sg).join(',')); } catch(e){} }); });
+function renderNavOpt(){ document.querySelectorAll('.navopt').forEach(el => el.innerHTML = navOptHTML(el.dataset.part)); }
 document.addEventListener('click', e => { const b = e.target.closest('.navopt [data-nav]'); if (!b || b.tagName === 'SELECT') return; const k = b.dataset.nav;
   S.nav[k] = b.classList.contains('tg') ? !S.nav[k] : b.dataset.v; saveSettings(); renderNavOpt(); applyNav(k); });
 document.addEventListener('change', e => { if (!e.target.classList.contains('fuelNum')) return; const k = e.target.dataset.k, v = +String(e.target.value).replace(',', '.');
@@ -3583,7 +3607,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 16:50';
+const APP_VER = '13/12/2026 16:51';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
