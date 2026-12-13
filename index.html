@@ -441,6 +441,13 @@ body.disp3d #status,body.disp3d #filelbl{display:none}
 .gcur{width:52px;height:52px;border-radius:50%;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .gcur b{font:700 19px/1 var(--ui)}.gcur span{font:600 9px var(--ui);color:#555}
 .gcur.over{background:#e53935;color:#fff}.gcur.over span{color:#ffe0e0}
+#rpmBar{position:fixed;left:12px;bottom:126px;z-index:850;display:none;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(20,22,27,.9);border:1px solid var(--line2);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#rpmBar.on{display:flex}
+#rpmBar .rb-seg{display:flex;gap:2px;align-items:flex-end;height:22px}
+#rpmBar .rb-seg i{width:5px;height:100%;border-radius:2px;background:#2a2e36;transition:background .12s}
+#rpmBar .rb-seg i.l{background:#3ddc84}#rpmBar .rb-seg i.l.y{background:#f2c94c}#rpmBar .rb-seg i.l.r{background:#ff4d4d}
+#rpmBar b{font:700 16px/1 var(--ui);color:#fff;min-width:44px;text-align:right}#rpmBar span{font:600 10px var(--ui);color:var(--mut)}
+body.v3 #rpmBar{bottom:calc(150px + env(safe-area-inset-bottom))}
 .glim{width:44px;height:44px;border-radius:50%;background:#fff;border:4px solid #e53935;box-sizing:border-box;display:none;align-items:center;justify-content:center}
 .glim.on{display:flex}.glim b{font:800 16px/1 var(--ui);color:#111;letter-spacing:-.5px}
 .gbtn{display:flex;gap:4px;flex:none}
@@ -590,6 +597,8 @@ body.gopt #spd{display:none!important}
   #spd{left:10px;bottom:calc(70px + env(safe-area-inset-bottom));width:58px;height:58px}
   #spd b{font-size:21px}
   body.v3 #spd{bottom:calc(150px + env(safe-area-inset-bottom))}
+  #rpmBar{left:10px;bottom:calc(138px + env(safe-area-inset-bottom))}
+  body.v3 #rpmBar{bottom:calc(150px + env(safe-area-inset-bottom))}
   #zoomc{right:10px;bottom:calc(70px + env(safe-area-inset-bottom))}
   #zoomc #zIn,#zoomc #zOut{display:none}
   body.panel #zoomc{display:none}
@@ -848,7 +857,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 01/12/2026 08:28</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 16:17</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="st-open" id="mvOpen"><span class="st-mini mv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="st-t"><b>Ma voix de guidage</b><span id="mvCount"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1047,6 +1056,7 @@ setTimeout(done,4700);
 </div></div>
 
 <input type="file" id="fileIn" accept=".mmap,.json" hidden>
+<div id="rpmBar" title="Compte-tours (micro, approximatif)"><div class="rb-seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>–</b><span>tr/min</span></div>
 <div id="spd" title="Ma vitesse"><b>–</b><span>km/h</span></div>
 <div id="upd"><span>Nouvelle version de MomoMAP disponible</span><button class="btn pri" id="updGo">Mettre à jour</button><button class="ib" id="updX" title="Plus tard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="toast"></div>
@@ -2528,7 +2538,7 @@ function renderStudio(){ const el = $('#studio'); if (!el) return; const h = hat
     <div class="st-grid">${HATS.map(x => `<button class="${x[0] === h[0] ? 'on' : ''}" data-hat="${x[0]}" title="${esc(x[1])}"><div class="momo">${momoHTML(x[0], false, false)}</div></button>`).join('')}</div>`; }
 
 let ML = null, v3 = null;
-const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true };
+const NAVDEF = { view: '3d', orient: 'heading', base: 'gps', relief: false, bati: true, voice: true, overPulse: true, radFlash: true, radSnd: true, rpm: false, cyl: '4' };
 S.nav = Object.assign({}, NAVDEF, S.nav || {});
 function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">${opts.map(([v, t]) => `<button data-nav="${k}" data-v="${v}" class="${n[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bases = [['gps', 'Carte GPS (rues, bâtiments)'], ['current', 'Fond choisi dans Calques']].concat(Object.entries(BASES).map(([k, b]) => [k, b.name]));
@@ -2537,6 +2547,8 @@ function navOptHTML(){ const n = S.nav, seg = (k, opts) => `<div class="seg sm">
     <div class="nrow"><label>Fond de carte</label><select data-nav="base">${bases.map(([k, t]) => `<option value="${k}"${n.base === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="row"><label>Relief (plus lourd)</label><button class="tg${n.relief ? ' on' : ''}" data-nav="relief"></button></div>
     <div class="row"><label>Bâtiments en 3D</label><button class="tg${n.bati ? ' on' : ''}" data-nav="bati"></button></div>
+    <div class="row"><label>Compte-tours approximatif (micro)</label><button class="tg${n.rpm ? ' on' : ''}" data-nav="rpm"></button></div>
+    ${n.rpm ? `<div class="nrow"><label>Moteur (4 temps)</label>${seg('cyl', [['1', '1 cyl.'], ['2', '2 cyl.'], ['3', '3 cyl.'], ['4', '4 cyl.'], ['6', '6 cyl.']])}</div>` : ''}
     <div class="row"><label>Alerte radar sonore (woop woop)</label><button class="tg${n.radSnd !== false ? ' on' : ''}" data-nav="radSnd"></button></div>
     <div class="row"><label>Son de l'alerte : ${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<b>' + esc(MVS.sndName || 'mon fichier') + '</b>' : 'sirène intégrée'}</label><span style="display:flex;gap:6px">${typeof MVS !== 'undefined' && MVS.clips.radarSnd ? '<button class="ib" data-rs="del" title="Revenir à la sirène intégrée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>' : ''}<button class="ib" data-rs="play" title="Écouter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><label class="ib" title="Importer mon son (mp3…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><input type="file" accept="audio/*" class="radSndF" hidden></label></span></div>
     <div class="row"><label>Effets si je dépasse la limite (bord, traits de vitesse, flammes)</label><button class="tg${n.overPulse ? ' on' : ''}" data-nav="overPulse"></button></div>
@@ -2554,6 +2566,7 @@ function navStyleKey(){ return S.nav.base === 'current' ? S.base : S.nav.base; }
 async function applyNav(k){
   if (k === 'overPulse' && !S.nav.overPulse) overFx(false);
   if (k === 'radSnd' && S.nav.radSnd) woop();
+  if (k === 'rpm') S.nav.rpm ? rpmStart() : rpmStop(); if (k === 'cyl') RPM.hist = [];
   if (k === 'voice') { g3.voice = S.nav.voice; $('#gVoice').classList.toggle('off', !g3.voice); if (!g3.voice && window.speechSynthesis) speechSynthesis.cancel(); }
   if (!v3 || !$('#v3d').classList.contains('on')) return;
   if (k === 'base' || k === undefined) { const key = navStyleKey(); if (key !== g3.curStyle) await setStyleKey(key); }
@@ -2772,6 +2785,38 @@ function mvKey(s){ if (!s) return null; if (s.ty === 'arrive') return 'arrivee';
 function sayK(k, t){ return; if (!g3.voice) return; if (k && S.nav.myVoice !== false && mvSeq(Array.isArray(k) ? k : [k])) return; say(t); }
 // phrase complète d'une manœuvre en clips : [distance], manœuvre, [sortie du rond-point]
 function mvMan(s, dk){ const k = mvKey(s); if (!k) return null; const out = [dk, k]; if (k === 'rond' && s.ex >= 1 && s.ex <= 5) out.push('s' + s.ex); return out; }
+/* ---------- compte-tours approximatif : fréquence d'allumage du moteur captée au micro ---------- */
+// 4 temps : f(allumages) = tr/min / 60 x cylindres / 2  =>  tr/min = f x 120 / cylindres
+const RPM = { on: false, ctx: null, st: null, an: null, buf: null, hist: [], tm: 0, v: null };
+async function rpmStart(){ if (RPM.on) return; RPM.on = true;
+  try { RPM.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch(e){ RPM.on = false; S.nav.rpm = false; saveSettings(); renderNavOpt(); rpmShow(); return toast('Micro refusé : autorisez-le pour MomoMAP pour le compte-tours'); }
+  if (!RPM.on) { RPM.st.getTracks().forEach(t => t.stop()); return; }
+  const ctx = RPM.ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(RPM.st), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), an = RPM.an = ctx.createAnalyser();
+  hp.type = 'highpass'; hp.frequency.value = 15; lp.type = 'lowpass'; lp.frequency.value = 350; lp.Q.value = .7; an.fftSize = 16384; src.connect(hp); hp.connect(lp); lp.connect(an);
+  RPM.buf = new Float32Array(an.fftSize); RPM.hist = []; RPM.tm = setInterval(rpmTick, 200); rpmShow(); }
+function rpmStop(){ RPM.on = false; clearInterval(RPM.tm); try { RPM.st && RPM.st.getTracks().forEach(t => t.stop()); RPM.ctx && RPM.ctx.close(); } catch(e){} RPM.st = RPM.ctx = null; RPM.v = null; rpmShow(); }
+function rpmTick(){ const an = RPM.an, ctx = RPM.ctx; if (!an || !ctx) return; an.getFloatTimeDomainData(RPM.buf); rpmCalc(RPM.buf, ctx.sampleRate); }
+function rpmCalc(buf, sr){
+  const D = Math.max(1, Math.round(sr / 4000)), fs = sr / D, n = Math.floor(buf.length / D), x = new Float32Array(n);
+  let m = 0; for (let i = 0; i < n; i++) { let a = 0; for (let j = 0; j < D; j++) a += buf[i * D + j]; x[i] = a / D; m += x[i]; } m /= n;
+  let e = 0; for (let i = 0; i < n; i++) { x[i] -= m; e += x[i] * x[i]; } if (e / n < 4e-7) return rpmPush(null); // trop silencieux
+  const lo = Math.floor(fs / 300), hi = Math.ceil(fs / 16), r = new Float32Array(hi + 2);
+  for (let L = lo; L <= hi + 1; L++) { let a = 0, b = 0, c = 0; for (let i = 0; i + L < n; i++) { a += x[i] * x[i + L]; b += x[i] * x[i]; c += x[i + L] * x[i + L]; } r[L] = a / Math.sqrt(b * c || 1); }
+  const pk = []; let bv = -1; for (let L = lo + 1; L <= hi; L++) if (r[L] > r[L - 1] && r[L] >= r[L + 1]) { pk.push(L); bv = Math.max(bv, r[L]); }
+  if (bv < .45) return rpmPush(null);
+  // erreurs d'octave : on prend le plus petit retard (la fréquence la plus haute) qui corrèle presque aussi bien que le meilleur
+  const best = pk.find(L => r[L] >= bv * .8), a = r[best - 1], c = r[best + 1], d = (a - c) / (2 * (a - 2 * r[best] + c) || 1), lag = best + Math.max(-.5, Math.min(.5, d));
+  const rpm = fs / lag * 120 / (+S.nav.cyl || 4); return rpmPush(rpm >= 400 && rpm <= 9000 ? rpm : null); }
+function rpmPush(v){ const h = RPM.hist; h.push(v); if (h.length > 7) h.shift(); const ok = h.filter(x => x != null).sort((a, b) => a - b);
+  RPM.v = ok.length >= 3 ? ok[ok.length >> 1] : null; rpmShow(); return v; }
+// barre segmentée façon test de micro : verte, jaune à partir de 4 000, rouge à partir de 5 500 tr/min (échelle 0-7 000)
+function rpmShow(){ const el = $('#rpmBar'), on = !!S.nav.rpm; el.classList.toggle('on', on); if (!on) return;
+  const v = RPM.v, n = v == null ? 0 : Math.round(Math.min(1, v / 7000) * 24);
+  el.querySelectorAll('.rb-seg i').forEach((x, i) => { x.className = i < n ? 'l' + (i >= 19 ? ' y r' : i >= 14 ? ' y' : '') : ''; });
+  el.querySelector('b').textContent = v == null ? '–' : (Math.round(v / 100) * 100).toLocaleString('fr-FR'); }
+document.addEventListener('visibilitychange', () => { if (!S.nav.rpm) return; if (document.visibilityState === 'hidden') rpmStop(); else rpmStart(); });
+if (S.nav.rpm) document.addEventListener('pointerdown', () => rpmStart(), { once: true });
 /* sirène « woop woop » synthétisée (codée en dur, aucun fichier) */
 let AC0 = null;
 function woop(){ if (typeof MVS !== 'undefined' && MVS.clips.radarSnd && mvPlay('radarSnd')) return; try { AC0 = AC0 || new (window.AudioContext || window.webkitAudioContext)(); if (AC0.state === 'suspended') AC0.resume(); const t0 = AC0.currentTime + .02, out = AC0.createGain(); out.gain.value = .55; out.connect(AC0.destination);
@@ -3390,7 +3435,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '01/12/2026 08:28';
+const APP_VER = '13/12/2026 16:17';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
