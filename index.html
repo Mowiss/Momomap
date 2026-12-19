@@ -499,7 +499,7 @@ body.disp3d #status,body.disp3d #filelbl{display:none}
 .momo.night .mo-eyes{display:block}
 .momo.night .mo-leg,.momo.night .mo-body img,.momo.night .mo-body svg,.momo.night .mo-torch{filter:brightness(.07) drop-shadow(0 0 1px rgba(255,255,255,.35))}
 #v3d .maplibregl-canvas{transition:filter .8s}
-#v3d.tun .maplibregl-canvas{filter:brightness(.22) saturate(.6)}
+
 #speedFx{position:fixed;inset:0;pointer-events:none;z-index:2590;display:none}#speedFx.on{display:block}
 .mo-leg,.mo-body,.mo-torch,.mo-bindle{filter:drop-shadow(1.2px 0 0 #000) drop-shadow(-1.2px 0 0 #000) drop-shadow(0 1.2px 0 #000) drop-shadow(0 -1.2px 0 #000)}
 .bub-w{position:absolute;left:0;top:-84px;pointer-events:none}
@@ -881,7 +881,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 13/12/2026 17:06</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 19/12/2026 18:18</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2695,6 +2695,8 @@ function addOverlays(){
   add({ id: 'ly-fill', type: 'fill', source: 'ly', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } }, before);
   add({ id: 'ly-line', type: 'line', source: 'ly', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': ['get', 'c'], 'line-width': ['get', 'w'], 'line-opacity': ['get', 'o'] } }, before);
   add({ id: 'qfog', type: 'fill', source: 'qfog', paint: { 'fill-color': '#0a0b14', 'fill-opacity': .085, 'fill-antialias': false } }, before);
+  // tunnel : voile sombre sous l'itinéraire → tout s'assombrit, la ligne de circulation reste visible
+  add({ id: 'tundark', type: 'background', paint: { 'background-color': '#04050a', 'background-opacity': g3.tunOn ? .82 : 0, 'background-opacity-transition': { duration: 600 } } }, before);
   add({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b4a6e', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 7, 18, 20] } }, before);
   add({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3db8ff', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4.5, 18, 14] } }, before);
   add({ id: 'done', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#9aa3b5', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4.5, 18, 14] } }, before);
@@ -2802,7 +2804,7 @@ async function loadTunnels(){ g3.tun = []; const c = g3.coords, cum = g3.cum, ge
         if (al.length >= 2) { const t0 = Math.min(...al), t1 = Math.max(...al); if (t1 - t0 > 30) g3.tun.push([t0, t1]); } });
       g3.tun.sort((x, y) => x[0] - y[0]); g3.tun = g3.tun.reduce((o, t) => { const l = o[o.length - 1]; if (l && t[0] <= l[1] + 40) l[1] = Math.max(l[1], t[1]); else o.push(t); return o; }, []); } catch(err){} } }
 const tunAt = (d, lead = 0) => (g3.tun || []).find(t => d >= t[0] - lead && d <= t[1]);
-function tunUI(on){ if (g3.tunOn === on) return; g3.tunOn = on; $('#v3d').classList.toggle('tun', on); if (typeof momoMk !== 'undefined' && momoMk) momoMk.getElement().classList.toggle('night', on); }
+function tunUI(on){ if (g3.tunOn === on) return; g3.tunOn = on; $('#v3d').classList.toggle('tun', on); try { if (v3 && v3.getLayer('tundark')) v3.setPaintProperty('tundark', 'background-opacity', on ? .82 : 0); } catch(e){} if (typeof momoMk !== 'undefined' && momoMk) momoMk.getElement().classList.toggle('night', on); }
 /* radar à 1 km devant sur l'itinéraire : flash blanc (une seule fois par radar) pour apprendre à surveiller sa vitesse */
 function radAhead(){ if (S.nav.radFlash === false || !S.radars || !RAD.fc.length || !g3.pos || !g3.coords) return;
   const me = g3.pos, k = Math.cos(me.lat * Math.PI / 180);
@@ -3748,7 +3750,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '13/12/2026 17:06';
+const APP_VER = '19/12/2026 18:18';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
