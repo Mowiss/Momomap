@@ -152,6 +152,8 @@ body.night .leaflet-tile-pane,body.night #v3map canvas{filter:brightness(.55) co
 body.night.nplan .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) brightness(.85) contrast(.95) saturate(.6)}
 .feu-mk{position:absolute;left:-6px;top:-13px;width:12px;height:26px;border-radius:4px;background:#14161b;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:1px 0}
 .feu-mk i{width:6px;height:6px;border-radius:50%}.feu-mk i:nth-child(1){background:#ff5f56}.feu-mk i:nth-child(2){background:#f2c94c}.feu-mk i:nth-child(3){background:#3ddc84}
+.op-mk{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 var(--ui);color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);cursor:pointer}
+.op-mk.sq{border-radius:6px}.op-mk svg{width:14px;height:14px}
 .sgrp{border:1px solid var(--line2);border-radius:12px;margin:0 0 8px;background:rgba(255,255,255,.02)}
 .sgrp>summary{list-style:none;cursor:pointer;padding:12px 14px;font:700 14px var(--ui);color:#fff;display:flex;align-items:center;justify-content:space-between;user-select:none}
 .sgrp>summary::-webkit-details-marker{display:none}.sgrp>summary::after{content:'›';font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}
@@ -883,7 +885,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 22/12/2026 12:14</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 22/12/2026 12:15</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1272,6 +1274,9 @@ const OVG = [
     ['routes', 'Routes', OI('<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/>', '#ffb74d'), W('TRANSPORTNETWORKS.ROADS', { max: 18 })],
     ['rail', 'Voies ferrées', OI('<path d="M8 3L6 21M16 3l2 18M7 7h10M6.5 12h11M6 17h12"/>', '#90a4ae'), W('TRANSPORTNETWORKS.RAILWAYS', { max: 18 })],
     ['feux', 'Feux tricolores', OI('<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', '#ff5f56')],
+    ['ev', 'Bornes de recharge', OI('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', '#3db8ff')],
+    ['pk', 'Parkings (gratuits, PMR, livraison)', OI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>', '#5b8cff')],
+    ['eauwc', 'Points d\'eau & toilettes', OI('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>', '#4fc3f7')],
     ['sta', 'Stations-service & prix', OI('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/>', '#3ddc84')],
     ['radars', 'Radars fixes', OI('<rect x="5" y="7" width="12" height="10" rx="2"/><circle cx="11" cy="12" r="2.5"/><path d="M17 10l4-2v8l-4-2M8 17v4"/>', '#ff5252')],
     ['rando', 'Sentiers de randonnée', OI('<circle cx="13" cy="4" r="2"/><path d="M11 9l-2 6 3 2 1 5M11 9l4 2 2 3M9 15l-3 6"/>', '#e53935'), () => L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { maxNativeZoom: 17, maxZoom: 25, attribution: '© waymarkedtrails.org' })],
@@ -1365,6 +1370,7 @@ $('#ovList').addEventListener('click', e => { const t = e.target.closest('[data-
     if (k === 'bv_zones') return setZones(!S.ov.bv_zones);
     if (k === 'sta') return setSta(!S.ov.sta);
     if (k === 'feux') return setFeux(!S.ov.feux);
+    if (OSMP[k]) return OSMP[k].set(!S.ov[k]);
     if (k.startsWith('bv_')) { S.ov[k] = !S.ov[k]; return setBiv(Object.keys(BC).some(c => S.ov['bv_' + c])); }
     if (k === 'grid') return toggleGrid(); if (k === 'cad') return setCad(!S.cad); if (k === 'geol') return setGeol(!S.geol); if (k === 'radars') return setRadars(!S.radars); return setOv(k, !S.ov[k]); }
   const h = e.target.closest('.ach'); if (h) { const g = h.parentNode.dataset.og, items = (OVG.find(x => x[0] === g) || [, []])[1]; S.ovOpen[g] = !ovGrpOpen(g, items.filter(it => ovOn(it[0])).length); saveSettings(); renderOv(); } });
@@ -3527,6 +3533,49 @@ async function feuLoad(){ if (!S.ov.feux) return; if (map.getZoom() < 14) { FEU.
 function setFeux(on){ S.ov.feux = on; saveSettings(); if (on) { FEU.grp.addTo(map); feuLoad(); if (map.getZoom() < 14) toast('Zoomez pour afficher les feux tricolores'); } else map.removeLayer(FEU.grp); syncOv(); }
 map.on('moveend', () => { if (S.ov.feux) feuLoad(); });
 if (S.ov.feux) setTimeout(() => setFeux(true), 0);
+/* ---------- calques de points OpenStreetMap (bornes, parkings, eau/WC) : chargés par cases de ~5 km à partir du zoom 13 ---------- */
+const OSMP = {};
+function osmPts(key, cfg){ const o = { grp: L.layerGroup(), cells: new Map(), pts: new Map(), gen: 0 };
+  o.render = () => { o.grp.clearLayers(); if (!S.ov[key] || map.getZoom() < cfg.minZ) return; const b = map.getBounds().pad(.1);
+    o.pts.forEach(p => { if (!b.contains([p.lat, p.lon])) return; const v = cfg.look(p.t);
+      L.marker([p.lat, p.lon], { pane: mkPane(), icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="op-mk${v.sq ? ' sq' : ''}" style="background:${v.c}">${v.h}</div>` }) })
+        .on('click', () => o.open(p)).addTo(o.grp); }); };
+  o.open = p => { const el = document.createElement('div'), d = cfg.info(p.t);
+    el.innerHTML = `<div class="pp-t"><b>${esc(d.title)}</b></div>${d.sub && d.sub !== d.title ? `<div class="vp-s">${esc(d.sub)}</div>` : ''}${d.rows.length ? `<div style="margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font:500 13px var(--ui)">${d.rows.map(([a, b]) => `<span style="color:var(--mut)">${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>` : ''}<div class="pp-a"><button class="btn pri" data-a="nav">${NAV_IC}Guidage</button></div>`;
+    el.onclick = e => { if (e.target.closest('[data-a=nav]')) { map.closePopup(); guideTo(p.lat, p.lon, d.title); } };
+    L.popup({ className: 'pp', offset: [0, -10], maxWidth: 290, minWidth: 220, autoPanPadding: [20, 90] }).setLatLng([p.lat, p.lon]).setContent(el).openOn(map); };
+  o.load = async () => { if (!S.ov[key]) return; if (map.getZoom() < cfg.minZ) { o.grp.clearLayers(); return; }
+    const b = map.getBounds(), C = .05, todo = [];
+    for (let y = Math.floor(b.getSouth() / C); y <= Math.floor(b.getNorth() / C); y++) for (let x = Math.floor(b.getWest() / C); x <= Math.floor(b.getEast() / C); x++) { const k = y + ',' + x; if (!o.cells.has(k)) todo.push([k, y * C, x * C]); }
+    o.render(); if (!todo.length || todo.length > 40) return; const gen = ++o.gen;
+    const bb = [Math.min(...todo.map(t => t[1])), Math.min(...todo.map(t => t[2])), Math.max(...todo.map(t => t[1])) + C, Math.max(...todo.map(t => t[2])) + C].join(',');
+    try { const j = await overpass(`[out:json][timeout:25][bbox:${bb}];(${cfg.q});out center tags;`, 30000);
+      (j.elements || []).forEach(n => { const lat = n.lat != null ? n.lat : n.center && n.center.lat, lon = n.lon != null ? n.lon : n.center && n.center.lon; if (lat != null && (!cfg.keep || cfg.keep(n.tags || {}))) o.pts.set(n.type + n.id, { lat, lon, t: n.tags || {} }); });
+      todo.forEach(t => o.cells.set(t[0], 1)); } catch(e){ if (gen === o.gen) toast(cfg.name + ' indisponibles pour le moment'); }
+    if (gen === o.gen) o.render(); };
+  o.set = on => { S.ov[key] = on; saveSettings(); if (on) { o.grp.addTo(map); o.load(); if (map.getZoom() < cfg.minZ) toast('Zoomez pour afficher : ' + cfg.name.toLowerCase()); } else map.removeLayer(o.grp); syncOv(); };
+  map.on('moveend', () => { if (S.ov[key]) o.load(); }); OSMP[key] = o; if (S.ov[key]) setTimeout(() => o.set(true), 0); return o; }
+const yn = v => v === 'yes' ? 'oui' : v === 'no' ? 'non' : v;
+const opHours = t => t.opening_hours ? (t.opening_hours === '24/7' ? '24 h/24' : t.opening_hours) : '';
+// ⚡ bornes de recharge
+osmPts('ev', { name: 'Bornes de recharge', minZ: 12, keep: t => t.amenity === 'charging_station', q: 'nwr["amenity"="charging_station"];',
+  look: t => ({ c: '#1e88e5', h: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>' }),
+  info: t => { const kw = Math.max(0, ...Object.keys(t).filter(k => /^socket:.*:output$/.test(k) || k === 'charging_station:output').map(k => parseFloat(t[k]) || 0));
+    const pr = { 'socket:type2': 'Type 2', 'socket:type2_combo': 'CCS (Combo)', 'socket:chademo': 'CHAdeMO', 'socket:typee': 'Prise domestique', 'socket:type2_cable': 'Type 2 câble attaché', 'socket:tesla_supercharger': 'Tesla' };
+    const prises = Object.keys(pr).filter(k => t[k] && t[k] !== 'no' && t[k] !== '0').map(k => pr[k] + (/^\d+$/.test(t[k]) ? ' ×' + t[k] : ''));
+    return { title: t.name || t.operator || t.network || 'Borne de recharge', sub: [t.operator, t.network].filter((v, i, a) => v && a.indexOf(v) === i).join(' · '),
+      rows: [prises.length && ['Prises', prises.join(', ')], kw > 0 && ['Puissance max', kw + ' kW'], t.capacity && ['Points de charge', t.capacity], t.fee && ['Payant', yn(t.fee)], opHours(t) && ['Horaires', opHours(t)]].filter(Boolean) }; } });
+// 🅿️ parkings : vert gratuit, bleu payant, PMR et livraison à part
+osmPts('pk', { name: 'Parkings', minZ: 14, keep: t => t.amenity === 'parking' || t.amenity === 'parking_space', q: 'nwr["amenity"="parking"]["access"!~"private|no"];node["amenity"="parking_space"]["parking_space"~"disabled|delivery"];way["amenity"="parking_space"]["parking_space"~"disabled|delivery"];',
+  look: t => t.amenity === 'parking_space' ? (t.parking_space === 'disabled' ? { c: '#1565c0', h: '♿', sq: 1 } : { c: '#ef6c00', h: 'L', sq: 1 }) : t.fee === 'no' ? { c: '#2e9d57', h: 'P', sq: 1 } : t.fee === 'yes' ? { c: '#3f5bd6', h: 'P€', sq: 1 } : { c: '#5d6b82', h: 'P', sq: 1 },
+  info: t => t.amenity === 'parking_space' ? { title: t.parking_space === 'disabled' ? 'Place PMR (handicapés)' : 'Place de livraison', sub: '', rows: [t.capacity && ['Places', t.capacity], t.maxstay && ['Durée max', t.maxstay]].filter(Boolean) }
+    : { title: t.name || 'Parking', sub: { surface: 'En surface', underground: 'Souterrain', 'multi-storey': 'À étages', street_side: 'Le long de la rue', lane: 'Sur la chaussée' }[t.parking] || '',
+      rows: [['Gratuit', t.fee === 'no' ? 'oui' : t.fee === 'yes' ? 'non, payant' : 'non précisé'], t.capacity && ['Places', t.capacity], t['capacity:disabled'] && ['Places PMR', yn(t['capacity:disabled'])], t.maxstay && ['Durée max', t.maxstay], t.maxheight && ['Hauteur max', t.maxheight + ' m'], opHours(t) && ['Horaires', opHours(t)]].filter(Boolean) } });
+// 💧 points d'eau et toilettes publiques
+osmPts('eauwc', { name: 'Points d\'eau et toilettes', minZ: 13, keep: t => t.amenity === 'drinking_water' || t.amenity === 'toilets' || t.man_made === 'water_tap', q: 'nwr["amenity"="drinking_water"];node["man_made"="water_tap"]["drinking_water"!="no"];nwr["amenity"="toilets"]["access"!~"private|no|customers"];',
+  look: t => t.amenity === 'toilets' ? { c: '#7e57c2', h: 'WC' } : { c: '#0288d1', h: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>' },
+  info: t => t.amenity === 'toilets' ? { title: t.name || 'Toilettes publiques', sub: '', rows: [t.fee && ['Payant', yn(t.fee)], t.wheelchair && ['Accès fauteuil', yn(t.wheelchair)], t.changing_table && ['Table à langer', yn(t.changing_table)], opHours(t) && ['Horaires', opHours(t)]].filter(Boolean) }
+    : { title: t.name || 'Point d\'eau potable', sub: t.seasonal === 'yes' ? 'Saisonnier (coupé l\'hiver)' : '', rows: [t.bottle && ['Remplir une gourde', yn(t.bottle)], t.fountain && ['Type', t.fountain]].filter(Boolean) } });
 /* ---------- ⛽ stations-service : prix officiels (prix-carburants.gouv.fr, données ouvertes, sans clé) ---------- */
 const STA = { grp: L.layerGroup(), cache: new Map(), items: new Map(), pop: null, gen: 0 };
 
@@ -3770,7 +3819,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '22/12/2026 12:14';
+const APP_VER = '22/12/2026 12:15';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
