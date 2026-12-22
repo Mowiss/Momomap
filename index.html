@@ -150,6 +150,8 @@ svg{display:block}
 .sta-row .t span{font:500 11px var(--ui);color:var(--mut)}.sta-row .e{font:600 11px var(--ui);text-align:right;color:#cfd3da}
 body.night .leaflet-tile-pane,body.night #v3map canvas{filter:brightness(.55) contrast(1.12) saturate(.75)}
 body.night.nplan .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) brightness(.85) contrast(.95) saturate(.6)}
+.feu-mk{position:absolute;left:-6px;top:-13px;width:12px;height:26px;border-radius:4px;background:#14161b;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:1px 0}
+.feu-mk i{width:6px;height:6px;border-radius:50%}.feu-mk i:nth-child(1){background:#ff5f56}.feu-mk i:nth-child(2){background:#f2c94c}.feu-mk i:nth-child(3){background:#3ddc84}
 .sgrp{border:1px solid var(--line2);border-radius:12px;margin:0 0 8px;background:rgba(255,255,255,.02)}
 .sgrp>summary{list-style:none;cursor:pointer;padding:12px 14px;font:700 14px var(--ui);color:#fff;display:flex;align-items:center;justify-content:space-between;user-select:none}
 .sgrp>summary::-webkit-details-marker{display:none}.sgrp>summary::after{content:'›';font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}
@@ -881,7 +883,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 19/12/2026 18:18</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 22/12/2026 12:14</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1269,6 +1271,7 @@ const OVG = [
   ['Réseaux', [
     ['routes', 'Routes', OI('<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/>', '#ffb74d'), W('TRANSPORTNETWORKS.ROADS', { max: 18 })],
     ['rail', 'Voies ferrées', OI('<path d="M8 3L6 21M16 3l2 18M7 7h10M6.5 12h11M6 17h12"/>', '#90a4ae'), W('TRANSPORTNETWORKS.RAILWAYS', { max: 18 })],
+    ['feux', 'Feux tricolores', OI('<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', '#ff5f56')],
     ['sta', 'Stations-service & prix', OI('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/>', '#3ddc84')],
     ['radars', 'Radars fixes', OI('<rect x="5" y="7" width="12" height="10" rx="2"/><circle cx="11" cy="12" r="2.5"/><path d="M17 10l4-2v8l-4-2M8 17v4"/>', '#ff5252')],
     ['rando', 'Sentiers de randonnée', OI('<circle cx="13" cy="4" r="2"/><path d="M11 9l-2 6 3 2 1 5M11 9l4 2 2 3M9 15l-3 6"/>', '#e53935'), () => L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { maxNativeZoom: 17, maxZoom: 25, attribution: '© waymarkedtrails.org' })],
@@ -1361,6 +1364,7 @@ $('#ovList').addEventListener('click', e => { const t = e.target.closest('[data-
     if (k === 'voir') return setVoir(!S.ov.voir);
     if (k === 'bv_zones') return setZones(!S.ov.bv_zones);
     if (k === 'sta') return setSta(!S.ov.sta);
+    if (k === 'feux') return setFeux(!S.ov.feux);
     if (k.startsWith('bv_')) { S.ov[k] = !S.ov[k]; return setBiv(Object.keys(BC).some(c => S.ov['bv_' + c])); }
     if (k === 'grid') return toggleGrid(); if (k === 'cad') return setCad(!S.cad); if (k === 'geol') return setGeol(!S.geol); if (k === 'radars') return setRadars(!S.radars); return setOv(k, !S.ov[k]); }
   const h = e.target.closest('.ach'); if (h) { const g = h.parentNode.dataset.og, items = (OVG.find(x => x[0] === g) || [, []])[1]; S.ovOpen[g] = !ovGrpOpen(g, items.filter(it => ovOn(it[0])).length); saveSettings(); renderOv(); } });
@@ -3507,6 +3511,22 @@ async function zonAt(lat, lon){ const out = [], g = { type: 'Point', coordinates
 function setZones(on){ S.ov.bv_zones = on; saveSettings(); if (on) { ZON.grp.addTo(map); zonLoad(); if (map.getZoom() < 8) toast('Zoomez pour afficher les zones réglementées'); } else map.removeLayer(ZON.grp); syncOv(); }
 map.on('moveend', () => { if (S.ov.bv_zones) zonLoad(); });
 if (S.ov.bv_zones) setTimeout(() => setZones(true), 0);
+/* ---------- 🚦 feux tricolores (OpenStreetMap, highway=traffic_signals) — positions seulement, pas de temps réel ---------- */
+const FEU = { grp: L.layerGroup(), cells: new Map(), pts: new Map(), gen: 0 };
+const feuIcon = L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="feu-mk"><i></i><i></i><i></i></div>' });
+function feuRender(){ FEU.grp.clearLayers(); if (!S.ov.feux || map.getZoom() < 14) return; const b = map.getBounds().pad(.1);
+  FEU.pts.forEach(p => { if (b.contains([p.lat, p.lon])) L.marker([p.lat, p.lon], { pane: mkPane(), icon: feuIcon, interactive: false }).addTo(FEU.grp); }); }
+async function feuLoad(){ if (!S.ov.feux) return; if (map.getZoom() < 14) { FEU.grp.clearLayers(); return; }
+  const b = map.getBounds(), C = .05, todo = [];
+  for (let y = Math.floor(b.getSouth() / C); y <= Math.floor(b.getNorth() / C); y++) for (let x = Math.floor(b.getWest() / C); x <= Math.floor(b.getEast() / C); x++) { const k = y + ',' + x; if (!FEU.cells.has(k)) todo.push([k, y * C, x * C]); }
+  feuRender(); if (!todo.length) return; const gen = ++FEU.gen;
+  const s0 = Math.min(...todo.map(t => t[1])), w0 = Math.min(...todo.map(t => t[2])), n0 = Math.max(...todo.map(t => t[1])) + C, e0 = Math.max(...todo.map(t => t[2])) + C;
+  try { const j = await overpass(`[out:json][timeout:25];node[highway=traffic_signals](${s0},${w0},${n0},${e0});out;`, 30000);
+    (j.elements || []).forEach(n => FEU.pts.set(n.id, { lat: n.lat, lon: n.lon })); todo.forEach(t => FEU.cells.set(t[0], 1)); } catch(e){ if (gen === FEU.gen) toast('Feux tricolores indisponibles pour le moment'); }
+  if (gen === FEU.gen) feuRender(); }
+function setFeux(on){ S.ov.feux = on; saveSettings(); if (on) { FEU.grp.addTo(map); feuLoad(); if (map.getZoom() < 14) toast('Zoomez pour afficher les feux tricolores'); } else map.removeLayer(FEU.grp); syncOv(); }
+map.on('moveend', () => { if (S.ov.feux) feuLoad(); });
+if (S.ov.feux) setTimeout(() => setFeux(true), 0);
 /* ---------- ⛽ stations-service : prix officiels (prix-carburants.gouv.fr, données ouvertes, sans clé) ---------- */
 const STA = { grp: L.layerGroup(), cache: new Map(), items: new Map(), pop: null, gen: 0 };
 
@@ -3750,7 +3770,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '19/12/2026 18:18';
+const APP_VER = '22/12/2026 12:14';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
