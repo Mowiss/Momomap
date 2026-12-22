@@ -153,7 +153,7 @@ body.night.nplan .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) bright
 .feu-mk{position:absolute;left:-6px;top:-13px;width:12px;height:26px;border-radius:4px;background:#14161b;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:1px 0}
 .feu-mk i{width:6px;height:6px;border-radius:50%}.feu-mk i:nth-child(1){background:#ff5f56}.feu-mk i:nth-child(2){background:#f2c94c}.feu-mk i:nth-child(3){background:#3ddc84}
 .op-mk{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 var(--ui);color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);cursor:pointer}
-.op-mk.sq{border-radius:6px}.op-mk svg{width:14px;height:14px}
+.op-mk.sq{border-radius:6px}.op-mk.wide{width:auto;left:0;transform:translateX(-50%);padding:0 6px;border-radius:7px;border-color:#c62828;white-space:nowrap}.op-mk svg{width:14px;height:14px}
 .sgrp{border:1px solid var(--line2);border-radius:12px;margin:0 0 8px;background:rgba(255,255,255,.02)}
 .sgrp>summary{list-style:none;cursor:pointer;padding:12px 14px;font:700 14px var(--ui);color:#fff;display:flex;align-items:center;justify-content:space-between;user-select:none}
 .sgrp>summary::-webkit-details-marker{display:none}.sgrp>summary::after{content:'›';font-size:20px;line-height:1;color:var(--mut);transition:transform .15s}
@@ -885,7 +885,7 @@ setTimeout(done,4700);
 </div>
 
 <div class="drawer" id="dSettings">
-  <div class="dh"><span>Paramètres <span class="ver">v 22/12/2026 12:15</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><span>Paramètres <span class="ver">v 22/12/2026 12:21</span></span> <button class="ib x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <details class="sgrp" data-sg="perso"><summary>🎨 Personnalisation</summary><div class="sgb">
     <button class="st-open" id="stOpen"><span class="st-mini"></span><span class="st-t"><b>Studio MOMO</b><span id="stHat"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1248,13 +1248,23 @@ function setCad(on){ S.cad = on; syncOv(); if (cadLayer) { map.removeLayer(cadLa
   if (on) cadLayer = L.tileLayer(IGN('CADASTRALPARCELS.PARCELLAIRE_EXPRESS','image/png','PCI vecteur'), { maxNativeZoom:19, maxZoom:25, opacity:.85, attribution:'© IGN cadastre' }).addTo(map); saveSettings(); }
 const W = (layer, o = {}) => () => L.tileLayer(IGN(layer, 'image/png', o.style), { maxNativeZoom: o.max || 18, maxZoom: 25, opacity: o.op || 1, attribution: '© IGN Géoplateforme' });
 const OI = (d, c) => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const GRK = layers => () => L.tileLayer.wms('https://georisques.gouv.fr/services', { layers, format: 'image/png', transparent: true, opacity: .65, maxZoom: 25, attribution: '© Géorisques (BRGM / MTE)' });
 const OVG = [
   ['MomoMAP', [
     ['grid', 'Grillewords', OI('<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>', '#fff200')],
     ['favs', 'Points favoris', OI('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', '#fff200')],
     ['quest', 'Brouillard du mode ⚔️ Quest', OI('<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/><path d="M14.8 9.2 13 13l-3.8 1.8L11 11z" fill="#fff200"/>', '#fff200')],
-    ['adr', 'Domicile, travail & carnet', OI('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>', '#fff200')] ]],
-  ['Tourisme', [
+    ['adr', 'Domicile, travail & carnet', OI('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>', '#fff200')]
+  ]],
+  ['Route & voiture', [
+    ['feux', 'Feux tricolores', OI('<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', '#ff5f56')],
+    ['radars', 'Radars fixes', OI('<rect x="5" y="7" width="12" height="10" rx="2"/><circle cx="11" cy="12" r="2.5"/><path d="M17 10l4-2v8l-4-2M8 17v4"/>', '#ff5252')],
+    ['sta', 'Stations-service & prix', OI('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/>', '#3ddc84')],
+    ['ev', 'Bornes de recharge', OI('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', '#3db8ff')],
+    ['pk', 'Parkings (gratuits, PMR, livraison)', OI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>', '#5b8cff')],
+    ['gar', 'Garages & contrôle technique', OI('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>', '#90a4ae')]
+  ]],
+  ['Tourisme & plein air', [
     ['voir', 'Patrimoine & à voir', OI('<path d="M3 21h18M5 18h14M6 18V10M10 18V10M14 18V10M18 18V10M4 10h16L12 4z"/>', '#f2c94c')],
     ['bv_bivouac', 'Bivouac & camping sauvage', OI('<path d="M3 20h18L12 4z"/><path d="M12 4v16M9 20l3-6 3 6"/>', '#5fd38d')],
     ['bv_cabane', 'Cabanes & abris libres', OI('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>', '#c8a06a')],
@@ -1263,36 +1273,47 @@ const OVG = [
     ['bv_parking', 'Parkings autorisés la nuit', OI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>', '#9aa8ff')],
     ['bv_interdit', 'Parkings interdits aux camping-cars', OI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3M3 3l18 18"/>', '#ff5252')],
     ['bv_zones', 'Zones réglementées pour le bivouac', OI('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8 8l8 8"/>', '#ff5252')],
-    ['bv_eau', 'Points d\'eau potable', OI('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', '#38bdf8')]
+    ['bv_eau', 'Points d\'eau potable', OI('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', '#38bdf8')],
+    ['eauwc', 'Points d\'eau & toilettes', OI('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>', '#4fc3f7')],
+    ['rando', 'Sentiers de randonnée', OI('<circle cx="13" cy="4" r="2"/><path d="M11 9l-2 6 3 2 1 5M11 9l4 2 2 3M9 15l-3 6"/>', '#e53935'), () => L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { maxNativeZoom: 17, maxZoom: 25, attribution: '© waymarkedtrails.org' })]
+  ]],
+  ['Chantier & TP', [
+    ['dech', 'Déchetteries & stockage de déchets', OI('<path d="M7 19h10l1-12H6zM4 7h16M10 7V4h4v3"/>', '#8bc34a')],
+    ['haut', 'Hauteurs & poids limites (camions, engins)', OI('<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9l3-3 3 3M9 15l3 3 3-3"/>', '#ef5350')]
   ]],
   ['Foncier & urbanisme', [
     ['cad', 'Parcelles cadastrales', OI('<path d="M3 5l7-2 11 4-2 13-9 1-6-6z"/><path d="M10 3l-1 9 10 1M9 12l-4 3"/>', '#f0a35e')],
     ['bati', 'Bâtiments', OI('<path d="M4 21V9l8-5 8 5v12z"/><path d="M9 21v-6h6v6"/>', '#e57373'), W('BUILDINGS.BUILDINGS', { max: 19 })],
-    ['limites', 'Limites administratives', OI('<path d="M4 4l5 2 6-2 5 2v14l-5-2-6 2-5-2z"/><path d="M9 6v14M15 4v14" stroke-dasharray="2 2.5"/>', '#ba68c8'), W('LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', { max: 16 })],
+    ['limites', 'Limites administratives', OI('<path d="M4 4l5 2 6-2 5 2v14l-5-2-6 2-5-2z"/><path d="M9 6v14M15 4v14" stroke-dasharray="2 2.5"/>', '#ba68c8'), W('LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', { max: 16 })]
   ]],
   ['Réseaux', [
     ['routes', 'Routes', OI('<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/>', '#ffb74d'), W('TRANSPORTNETWORKS.ROADS', { max: 18 })],
     ['rail', 'Voies ferrées', OI('<path d="M8 3L6 21M16 3l2 18M7 7h10M6.5 12h11M6 17h12"/>', '#90a4ae'), W('TRANSPORTNETWORKS.RAILWAYS', { max: 18 })],
-    ['feux', 'Feux tricolores', OI('<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>', '#ff5f56')],
-    ['ev', 'Bornes de recharge', OI('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', '#3db8ff')],
-    ['pk', 'Parkings (gratuits, PMR, livraison)', OI('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>', '#5b8cff')],
-    ['eauwc', 'Points d\'eau & toilettes', OI('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>', '#4fc3f7')],
-    ['sta', 'Stations-service & prix', OI('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/>', '#3ddc84')],
-    ['radars', 'Radars fixes', OI('<rect x="5" y="7" width="12" height="10" rx="2"/><circle cx="11" cy="12" r="2.5"/><path d="M17 10l4-2v8l-4-2M8 17v4"/>', '#ff5252')],
-    ['rando', 'Sentiers de randonnée', OI('<circle cx="13" cy="4" r="2"/><path d="M11 9l-2 6 3 2 1 5M11 9l4 2 2 3M9 15l-3 6"/>', '#e53935'), () => L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { maxNativeZoom: 17, maxZoom: 25, attribution: '© waymarkedtrails.org' })],
+    ['power', 'Lignes électriques & postes', OI('<path d="M12 2 6 22M12 2l6 20M8 14h8M9.5 8h5"/>', '#ffd54f')]
+  ]],
+  ['Risques naturels (Géorisques)', [
+    ['r_inond', 'Zones inondables (TRI : fréquent, centennal, rare)', OI('<path d="M3 15c2-2 4 2 6 0s4 2 6 0 4 2 6 0M3 19c2-2 4 2 6 0s4 2 6 0 4 2 6 0M12 3l4 7H8z"/>', '#42a5f5'), GRK('ALEA_SYNT_01_04FAI_FXX,ALEA_SYNT_01_02MOY_FXX,ALEA_SYNT_01_01FOR_FXX')],
+    ['r_nappe', 'Remontées de nappes', OI('<path d="M3 18h18M6 14h12M12 3s4 4.5 4 7a4 4 0 0 1-8 0c0-2.5 4-7 4-7z"/>', '#26c6da'), GRK('REMNAPPE_FR')],
+    ['r_mvt', 'Mouvements de terrain & cavités', OI('<path d="M3 20h18L14 9l-3 4-2-2z"/><circle cx="17" cy="5" r="2"/>', '#a1887f'), GRK('MVT_LOCALISE,CAVITE_LOCALISEE')],
+    ['r_arg', 'Retrait-gonflement des argiles', OI('<path d="M3 12h18M7 12l-2 6M12 12v7M17 12l2 6M5 8h14"/>', '#ffb74d'), GRK('ALEARG_REALISE')],
+    ['r_seisme', 'Zonage sismique', OI('<path d="M2 12h4l2-6 4 12 3-9 2 3h5"/>', '#ef5350'), GRK('risq_zonage_sismique')],
+    ['r_aval', 'Communes avec PPR avalanche', OI('<path d="M3 20 10 6l3 5 2-3 6 12z"/><path d="M8 16h2M13 17h3"/>', '#e0e0e0'), GRK('PPRN_COMMUNE_AVALANCHE_APPROUV')]
   ]],
   ['Eau & relief', [
     ['hydro', 'Cours d\'eau et plans d\'eau', OI('<path d="M3 8c2-2 4 2 6 0s4 2 6 0 4 2 6 0M3 14c2-2 4 2 6 0s4 2 6 0 4 2 6 0"/>', '#4fc3f7'), W('HYDROGRAPHY.HYDROGRAPHY', { max: 18 })],
     ['courbes', 'Courbes de niveau', OI('<path d="M3 18c4-6 14-6 18 0M6 14c3-5 9-5 12 0M9 10c2-3 4-3 6 0"/>', '#a1887f'), W('ELEVATION.CONTOUR.LINE', { max: 18 })],
     ['relief', 'Ombrage du relief', OI('<path d="M3 19l6-10 4 6 3-4 5 8z"/>', '#bdbdbd'), W('ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW', { max: 15, op: .45, style: 'estompage_grayscale' })],
     ['pentes', 'Pentes (zones de montagne)', OI('<path d="M3 20L20 5v15z"/><path d="M14 20a6 6 0 0 0-2-4.5"/>', '#ffca28'), W('GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN', { max: 17, op: .55 })],
-    ['geol', 'Carte géologique (BRGM)', OI('<path d="M3 7h18M3 12h18M3 17h18"/><path d="M7 7l3 5-2 5M15 7l-2 5 3 5"/>', '#ff8a65')],
+    ['geol', 'Carte géologique (BRGM)', OI('<path d="M3 7h18M3 12h18M3 17h18"/><path d="M7 7l3 5-2 5M15 7l-2 5 3 5"/>', '#ff8a65')]
   ]],
   ['Nature & agriculture', [
     ['foret', 'Forêts', OI('<path d="M12 3l5 8h-3l4 6H6l4-6H7z"/><path d="M12 17v4"/>', '#66bb6a'), W('LANDCOVER.FORESTINVENTORY.V2', { max: 18, op: .7 })],
     ['rpg', 'Parcelles agricoles (RPG)', OI('<path d="M3 6h18v12H3zM9 6v12M15 6v12M3 12h18"/>', '#d4e157'), W('LANDUSE.AGRICULTURE.LATEST', { max: 18, op: .7 })],
     ['natura', 'Natura 2000 (habitats)', OI('<path d="M12 21c-5-3-8-7-8-12 4 0 7 2 8 5 1-3 4-5 8-5 0 5-3 9-8 12z"/>', '#26a69a'), W('PROTECTEDAREAS.SIC', { max: 18, op: .7 })],
-    ['zps', 'Natura 2000 (oiseaux)', OI('<path d="M3 12c4-1 6-5 9-5s5 3 9 2c-3 3-5 7-9 7s-6-3-9-4z"/>', '#4db6ac'), W('PROTECTEDAREAS.ZPS', { max: 18, op: .7 })],
+    ['zps', 'Natura 2000 (oiseaux)', OI('<path d="M3 12c4-1 6-5 9-5s5 3 9 2c-3 3-5 7-9 7s-6-3-9-4z"/>', '#4db6ac'), W('PROTECTEDAREAS.ZPS', { max: 18, op: .7 })]
+  ]],
+  ['Santé & secours', [
+    ['dae', 'Défibrillateurs', OI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9l-2 3h4l-2 3"/>', '#00c853')]
   ]],
 ];
 const OVL = {}; OVG.forEach(([, items]) => items.forEach(([k, , , f]) => { if (f) OVL[k] = f; }));
@@ -3537,20 +3558,24 @@ if (S.ov.feux) setTimeout(() => setFeux(true), 0);
 const OSMP = {};
 function osmPts(key, cfg){ const o = { grp: L.layerGroup(), cells: new Map(), pts: new Map(), gen: 0 };
   o.render = () => { o.grp.clearLayers(); if (!S.ov[key] || map.getZoom() < cfg.minZ) return; const b = map.getBounds().pad(.1);
-    o.pts.forEach(p => { if (!b.contains([p.lat, p.lon])) return; const v = cfg.look(p.t);
-      L.marker([p.lat, p.lon], { pane: mkPane(), icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="op-mk${v.sq ? ' sq' : ''}" style="background:${v.c}">${v.h}</div>` }) })
+    o.pts.forEach(p => { if (p.g) { if (!b.intersects(p.bb)) return; const v = cfg.look(p.t);
+        L.polyline(p.g, { color: v.c, weight: v.w || 3, opacity: .9, dashArray: v.dash || null }).on('click', e => o.open(p, e.latlng)).addTo(o.grp); return; }
+      if (!b.contains([p.lat, p.lon])) return; const v = cfg.look(p.t);
+      L.marker([p.lat, p.lon], { pane: mkPane(), icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="op-mk${v.sq ? ' sq' : ''}${v.wide ? ' wide' : ''}" style="background:${v.c}">${v.h}</div>` }) })
         .on('click', () => o.open(p)).addTo(o.grp); }); };
-  o.open = p => { const el = document.createElement('div'), d = cfg.info(p.t);
+  o.open = (p, at) => { const el = document.createElement('div'), d = cfg.info(p.t);
     el.innerHTML = `<div class="pp-t"><b>${esc(d.title)}</b></div>${d.sub && d.sub !== d.title ? `<div class="vp-s">${esc(d.sub)}</div>` : ''}${d.rows.length ? `<div style="margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font:500 13px var(--ui)">${d.rows.map(([a, b]) => `<span style="color:var(--mut)">${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>` : ''}<div class="pp-a"><button class="btn pri" data-a="nav">${NAV_IC}Guidage</button></div>`;
     el.onclick = e => { if (e.target.closest('[data-a=nav]')) { map.closePopup(); guideTo(p.lat, p.lon, d.title); } };
-    L.popup({ className: 'pp', offset: [0, -10], maxWidth: 290, minWidth: 220, autoPanPadding: [20, 90] }).setLatLng([p.lat, p.lon]).setContent(el).openOn(map); };
+    L.popup({ className: 'pp', offset: [0, -10], maxWidth: 290, minWidth: 220, autoPanPadding: [20, 90] }).setLatLng(at || [p.lat, p.lon]).setContent(el).openOn(map); };
   o.load = async () => { if (!S.ov[key]) return; if (map.getZoom() < cfg.minZ) { o.grp.clearLayers(); return; }
     const b = map.getBounds(), C = .05, todo = [];
     for (let y = Math.floor(b.getSouth() / C); y <= Math.floor(b.getNorth() / C); y++) for (let x = Math.floor(b.getWest() / C); x <= Math.floor(b.getEast() / C); x++) { const k = y + ',' + x; if (!o.cells.has(k)) todo.push([k, y * C, x * C]); }
     o.render(); if (!todo.length || todo.length > 40) return; const gen = ++o.gen;
     const bb = [Math.min(...todo.map(t => t[1])), Math.min(...todo.map(t => t[2])), Math.max(...todo.map(t => t[1])) + C, Math.max(...todo.map(t => t[2])) + C].join(',');
-    try { const j = await overpass(`[out:json][timeout:25][bbox:${bb}];(${cfg.q});out center tags;`, 30000);
-      (j.elements || []).forEach(n => { const lat = n.lat != null ? n.lat : n.center && n.center.lat, lon = n.lon != null ? n.lon : n.center && n.center.lon; if (lat != null && (!cfg.keep || cfg.keep(n.tags || {}))) o.pts.set(n.type + n.id, { lat, lon, t: n.tags || {} }); });
+    try { const j = await overpass(`[out:json][timeout:25][bbox:${bb}];(${cfg.q});out ${cfg.geom ? 'geom' : 'center'} tags;`, 30000);
+      (j.elements || []).forEach(n => { if (cfg.geom && n.geometry && n.type === 'way') { const t = n.tags || {}; if (cfg.keep && !cfg.keep(t)) return; const g = n.geometry.map(q => [q.lat, q.lon]);
+          if (cfg.asPt && cfg.asPt(t)) { const c = L.latLngBounds(g).getCenter(); o.pts.set(n.type + n.id, { lat: c.lat, lon: c.lng, t }); } else o.pts.set(n.type + n.id, { g, bb: L.latLngBounds(g), lat: g[0][0], lon: g[0][1], t }); return; }
+        const lat = n.lat != null ? n.lat : n.center && n.center.lat, lon = n.lon != null ? n.lon : n.center && n.center.lon; if (lat != null && (!cfg.keep || cfg.keep(n.tags || {}))) o.pts.set(n.type + n.id, { lat, lon, t: n.tags || {} }); });
       todo.forEach(t => o.cells.set(t[0], 1)); } catch(e){ if (gen === o.gen) toast(cfg.name + ' indisponibles pour le moment'); }
     if (gen === o.gen) o.render(); };
   o.set = on => { S.ov[key] = on; saveSettings(); if (on) { o.grp.addTo(map); o.load(); if (map.getZoom() < cfg.minZ) toast('Zoomez pour afficher : ' + cfg.name.toLowerCase()); } else map.removeLayer(o.grp); syncOv(); };
@@ -3576,6 +3601,36 @@ osmPts('eauwc', { name: 'Points d\'eau et toilettes', minZ: 13, keep: t => t.ame
   look: t => t.amenity === 'toilets' ? { c: '#7e57c2', h: 'WC' } : { c: '#0288d1', h: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>' },
   info: t => t.amenity === 'toilets' ? { title: t.name || 'Toilettes publiques', sub: '', rows: [t.fee && ['Payant', yn(t.fee)], t.wheelchair && ['Accès fauteuil', yn(t.wheelchair)], t.changing_table && ['Table à langer', yn(t.changing_table)], opHours(t) && ['Horaires', opHours(t)]].filter(Boolean) }
     : { title: t.name || 'Point d\'eau potable', sub: t.seasonal === 'yes' ? 'Saisonnier (coupé l\'hiver)' : '', rows: [t.bottle && ['Remplir une gourde', yn(t.bottle)], t.fountain && ['Type', t.fountain]].filter(Boolean) } });
+// 🔧 garages et centres de contrôle technique
+osmPts('gar', { name: 'Garages', minZ: 13, keep: t => t.shop === 'car_repair' || t.amenity === 'vehicle_inspection', q: 'nwr["shop"="car_repair"];nwr["amenity"="vehicle_inspection"];',
+  look: t => t.amenity === 'vehicle_inspection' ? { c: '#00897b', h: 'CT', sq: 1 } : { c: '#546e7a', h: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>' },
+  info: t => ({ title: t.name || t.brand || (t.amenity === 'vehicle_inspection' ? 'Contrôle technique' : 'Garage'), sub: t.amenity === 'vehicle_inspection' ? 'Centre de contrôle technique' : [t.brand, t.service_vehicle_repairs].filter(Boolean).join(' · ') || 'Garage / réparation automobile',
+    rows: [(t.phone || t['contact:phone']) && ['Téléphone', t.phone || t['contact:phone']], opHours(t) && ['Horaires', opHours(t)], [t['addr:housenumber'], t['addr:street'], t['addr:city']].some(Boolean) && ['Adresse', [t['addr:housenumber'], t['addr:street'], t['addr:city']].filter(Boolean).join(' ')]].filter(Boolean) }) });
+// ♻️ déchetteries, centres de transfert, installations de stockage (dont inertes)
+const dechType = t => t.amenity === 'recycling' ? 'Déchetterie' : t.amenity === 'waste_transfer_station' ? 'Centre de transfert de déchets' : /inert/i.test(t['landfill:waste'] || t.waste || t.name || '') ? 'Stockage de déchets inertes (ISDI)' : 'Installation de stockage de déchets';
+osmPts('dech', { name: 'Déchetteries', minZ: 11, keep: t => t.amenity === 'recycling' || t.amenity === 'waste_transfer_station' || t.landuse === 'landfill', q: 'nwr["amenity"="recycling"]["recycling_type"="centre"];nwr["amenity"="waste_transfer_station"];nwr["landuse"="landfill"];',
+  look: t => t.landuse === 'landfill' ? { c: '#6d4c41', h: /inert/i.test(t['landfill:waste'] || t.name || '') ? 'I' : 'S', sq: 1 } : { c: '#43a047', h: '♻', sq: 1 },
+  info: t => { const acc = { rubble: 'Gravats', concrete: 'Béton', soil: 'Terre', wood: 'Bois', metal: 'Métaux', scrap_metal: 'Ferraille', green_waste: 'Déchets verts', plasterboard: 'Plâtre', hazardous_waste: 'Déchets dangereux', asbestos: 'Amiante' };
+    const ok = Object.keys(acc).filter(k => t['recycling:' + k] === 'yes').map(k => acc[k]);
+    return { title: t.name || dechType(t), sub: t.name ? dechType(t) : t.operator || '', rows: [t.operator && t.name && ['Exploitant', t.operator], ok.length && ['Accepte', ok.join(', ')], t.access && ['Accès', { yes: 'tous', customers: 'clients', private: 'privé', permissive: 'toléré', professional: 'professionnels' }[t.access] || t.access], t.fee && ['Payant', yn(t.fee)], opHours(t) && ['Horaires', opHours(t)], (t.phone || t['contact:phone']) && ['Téléphone', t.phone || t['contact:phone']]].filter(Boolean) }; } });
+// ⚠️ hauteurs et poids limites (ponts, tunnels, ouvrages) — valeurs chiffrées seulement
+const num = v => { const m = String(v || '').replace(',', '.').match(/^\s*([\d.]+)/); return m ? +m[1] : null; };
+osmPts('haut', { name: 'Hauteurs et poids limites', minZ: 13, keep: t => num(t.maxheight) || num(t.maxweight) || num(t['maxheight:physical']), q: 'way["highway"]["maxheight"];way["highway"]["maxweight"];way["highway"]["maxheight:physical"];node["maxheight"];node["barrier"="height_restrictor"];',
+  look: t => { const h = num(t.maxheight) || num(t['maxheight:physical']), w = num(t.maxweight), f = n => String(n).replace('.', ',');
+    return { c: '#fff', wide: 1, h: `<span style="color:#c62828;font:800 10px/1 var(--ui);white-space:nowrap">${h ? f(h) + 'm' : ''}${h && w ? ' ' : ''}${w ? f(w) + 't' : ''}</span>` }; },
+  info: t => ({ title: [t.name, t.bridge === 'yes' ? 'Pont' : t.tunnel && t.tunnel !== 'no' ? 'Tunnel' : ''].filter(Boolean).join(' — ') || 'Limitation', sub: t.ref || '',
+    rows: [num(t.maxheight) && ['Hauteur max', String(num(t.maxheight)).replace('.', ',') + ' m'], num(t['maxheight:physical']) && ['Hauteur physique', String(num(t['maxheight:physical'])).replace('.', ',') + ' m'], num(t.maxweight) && ['Poids max', String(num(t.maxweight)).replace('.', ',') + ' t'], num(t.maxaxleload) && ['Charge à l\'essieu', String(num(t.maxaxleload)).replace('.', ',') + ' t'], num(t.maxwidth) && ['Largeur max', String(num(t.maxwidth)).replace('.', ',') + ' m']].filter(Boolean) }) });
+// ⚡ lignes électriques (couleur selon la tension) et postes
+const kv = t => Math.max(0, ...String(t.voltage || '').split(';').map(v => +v || 0)) / 1000;
+osmPts('power', { name: 'Lignes électriques', minZ: 13, geom: true, keep: t => /^(line|minor_line|cable|substation)$/.test(t.power) && !(t.power === 'cable' && t.location === 'underground'), asPt: t => t.power === 'substation',
+  q: 'way["power"~"^(line|minor_line)$"];way["power"="substation"];node["power"="substation"];',
+  look: t => t.power === 'substation' ? { c: '#f9a825', h: '<svg viewBox="0 0 24 24" fill="#111"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>', sq: 1 } : { c: kv(t) >= 200 ? '#e53935' : kv(t) >= 45 ? '#fb8c00' : '#fdd835', w: kv(t) >= 200 ? 4 : kv(t) >= 45 ? 3 : 2, dash: t.power === 'minor_line' ? '6 5' : null },
+  info: t => t.power === 'substation' ? { title: t.name || 'Poste électrique', sub: t.operator || '', rows: [kv(t) && ['Tension', kv(t) + ' kV']].filter(Boolean) }
+    : { title: t.name || (kv(t) >= 45 ? 'Ligne haute tension' : 'Ligne moyenne / basse tension'), sub: t.operator || '', rows: [kv(t) && ['Tension', kv(t).toLocaleString('fr-FR') + ' kV'], t.cables && ['Câbles', t.cables], t.ref && ['Référence', t.ref]].filter(Boolean) } });
+// ❤️ défibrillateurs
+osmPts('dae', { name: 'Défibrillateurs', minZ: 12, keep: t => t.emergency === 'defibrillator', q: 'node["emergency"="defibrillator"];',
+  look: t => ({ c: '#00a651', h: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12.6 8 10 12.5h3L11.4 17" stroke="#00a651" stroke-width="1.6" fill="none"/></svg>' }),
+  info: t => ({ title: 'Défibrillateur', sub: t['defibrillator:location'] || t.description || '', rows: [t.indoor && ['À l\'intérieur', yn(t.indoor)], t.access && ['Accès', { yes: 'public', customers: 'clients', private: 'privé', permissive: 'toléré' }[t.access] || t.access], opHours(t) && ['Disponible', opHours(t)], t.phone && ['Téléphone', t.phone]].filter(Boolean) }) });
 /* ---------- ⛽ stations-service : prix officiels (prix-carburants.gouv.fr, données ouvertes, sans clé) ---------- */
 const STA = { grp: L.layerGroup(), cache: new Map(), items: new Map(), pop: null, gen: 0 };
 
@@ -3819,7 +3874,7 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
   try { const f = await h.getFile(); applyDoc(JSON.parse(await f.text())); fileHandle = h; fileName = f.name; dirty = false; updFile(); toast('Ouvert : ' + f.name); } catch (e) { toast("Impossible d'ouvrir " + h.name); } });
 
 /* ---------- mises à jour : vérifie la version publiée ---------- */
-const APP_VER = '22/12/2026 12:15';
+const APP_VER = '22/12/2026 12:21';
 async function checkUpdate(){ if (!location.protocol.startsWith('http')) return;
   try { const r = await fetch(location.href.split('#')[0].split('?')[0] + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const t = await r.text(), m = t.match(/const APP_VER = '([^']+)'/); if (m && m[1] !== APP_VER) { GEO.newVer = m[1]; $('#upd').classList.add('on'); } } catch(e){} }
